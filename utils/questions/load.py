@@ -39,13 +39,35 @@ def load_answers_from_supabase_by_code(code_input:str):
         }
     }
     """
-    response = supabase.rpc(
-        "find_answers_by_test_instance_id_prefix",
-        {"prefix": code_input}
-    ).execute()
-    if not response.data:
-        return {}
-    return _normalize_answers(response.data)
+    try:
+        response = supabase.rpc(
+            "find_answers_by_test_instance_id_prefix",
+            {"prefix": code_input}
+        ).execute()
+        if not response.data:
+            return {}
+        return _normalize_answers(response.data)
+    except Exception as e:
+        error_msg = str(e)
+        # Si es un timeout, intentar una alternativa más eficiente
+        if "timeout" in error_msg.lower() or "57014" in error_msg:
+            # Intentar cargar directamente por test_instance_id completo si lo tenemos
+            # Primero necesitamos obtener el test_id completo
+            test_record = load_test_data_from_supabase_by_code(code_input)
+            if test_record and "id" in test_record:
+                try:
+                    # Cargar respuestas directamente por test_instance_id
+                    response = supabase.table("answers").select("*").eq("test_instance_id", test_record["id"]).execute()
+                    if response.data:
+                        return _normalize_answers(response.data)
+                except Exception:
+                    pass
+            # Si falla, retornar dict vacío y dejar que se carguen las respuestas de manera lazy
+            print(f"Warning: No se pudieron cargar todas las respuestas debido a timeout. Error: {error_msg}")
+            return {}
+        else:
+            # Para otros errores, relanzar
+            raise
 
 def _normalize_answers(answers_list:list[dict]):
     """

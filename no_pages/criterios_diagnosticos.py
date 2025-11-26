@@ -26,8 +26,15 @@ def criterios_diagnosticos():
     print("--------------------------------")
     question_set_ids = st.session_state[subtest]["questions_ids"]
     qid = question_set_ids[st.session_state[subtest]["question_index"]] 
+    is_test_instance_info_complete = False
+    is_intelgence_test_complete = True
 
-    translate_db_question_and_input_structures_logic_to_streamlit_logic(subtest, set_subtest_format(subtest), qid)
+    translate_db_question_and_input_structures_logic_to_streamlit_logic(
+        subtest,
+         set_subtest_format(subtest),
+          qid,
+          reinforce_with_curious_fact = True
+          )
 
     #navegacion entre preguntas
     #no deja pasar a la siguiente si hay estructuras obligatorias sin respuesta

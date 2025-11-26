@@ -58,14 +58,30 @@ def show_advanced_filters(population_dims_df):
 #---------------------------------------------------------- Filtros que permiten caso total y el del usuario ------------------------------
 #------------------------------------------------------------------------------------------------------------------------------------------
 #son selectboxes: si la caja se selecciona se aplica el filtro columna = mismo_valor_del_usuario
-# --- Localización ---
+# --- Filters SEO ---
+map_filters_seo = {
+    "age_group": "Grupo de edad",
+    "sex": "Sexo",
+    "gender_identity": "Género",
+    "neurodivergent_label": "Neurodivergencia",
+    "education_level": "Educación",
+    "occupation": "Ocupación",
+    "zipcode": "Código postal",
+    "country": "País",
+    "city": "Ciudad",
+    "is_data_fake": "fuente de datos" #TODO solo disponible para usuarios psicologos y administradores
+}
+#---------
 
 def show_boolean_filters_based_on_demographics_columns(demographics_columns, n_cols, patient_demographics):
+    with st.expander("🙋🏽 Filtros básicos", expanded=False):
+        st.info("Estos filtros al seleccionarse conservan únicamente el grupo al que pertenece el usuario.", icon="ℹ️")
+        st.write("Filtrar por:")
         cols = st.columns(n_cols)
         demographics_in_filters = {}
         for i, filtro in enumerate(demographics_columns):
             col = cols[i % n_cols]
-            is_selected = col.checkbox(f"Filtrar por {filtro}")
+            is_selected = col.checkbox(f"{map_filters_seo[filtro]}")
             if is_selected:
                 demographics_in_filters[filtro] = [patient_demographics[filtro]]
             else:
@@ -87,3 +103,17 @@ def filter_by_demographics(df: pd.DataFrame, demographics: dict):
         if value is not None:
             df = df[df[key].isin(value)]
     return df
+
+def filter_population_data_by_demographics_for_subtest(subtest: str, population_dims_df: pd.DataFrame, population_subdims_df: pd.DataFrame, demographics_in_filters: dict):
+    if subtest not in ["criterios_diagnosticos", "diagnostico_diferencial"]:
+        filtered_dims_df = filter_by_demographics(population_dims_df, demographics_in_filters)
+        filtered_subdims_df = filter_by_demographics(population_subdims_df, demographics_in_filters)
+    elif "criterios_diagnosticos" in subtest:
+        filtered_dims_df = {}
+        filtered_subdims_df = {}
+        for case in population_dims_df["caso"].unique():
+            filtered_dims_df[case] = filter_by_demographics(population_dims_df[population_dims_df["caso"] == case], demographics_in_filters)
+            filtered_subdims_df[case] = filter_by_demographics(population_subdims_df[population_subdims_df["caso"] == case], demographics_in_filters)
+    elif "diagnostico_diferencial" in subtest:
+        pass
+    return filtered_dims_df, filtered_subdims_df

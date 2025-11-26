@@ -1,5 +1,5 @@
 import streamlit as st
-from utils.navigation import navigation_buttons
+from utils.navigation import navigation_buttons, navigation_buttons_for_admins, admins_ids
 
 def check_connection_error():
     """
@@ -32,10 +32,14 @@ def check_connection_error():
         st.stop()
 
 def global_sidebar():
+    test_info = st.session_state.get("test_info", {})
+    test_id = st.session_state.get("test_id", "anonimo")
+    user_id = test_info.get("id", "anonimo")
+    is_admin = user_id in admins_ids
     # Sección de código de recuperación
     st.sidebar.header("Código de recuperación")
-    if "test_id" in st.session_state and st.session_state["test_id"] != "anonimo":
-        st.sidebar.write(f"Tu código de recuperación es: `{st.session_state['test_id'][:6]}`")
+    if test_id != "anonimo":
+        st.sidebar.write(f"Tu código de recuperación es: `{test_id[:6]}`")
     else:
         st.sidebar.write("")
 
@@ -51,7 +55,14 @@ def global_sidebar():
 
     st.sidebar.markdown("---")
 
-    navigation_buttons()
+    if is_admin:
+        navigation_buttons_for_admins()
+        st.sidebar.markdown("---")
+        navigation_buttons()
+    else:
+        navigation_buttons()
+
+
 
 def subtest_progress_bar(questions_set, default_structure_id = None, mandatory_structures = None):
     answered_questions_in_subtest = []

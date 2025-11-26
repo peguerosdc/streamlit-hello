@@ -19,11 +19,15 @@ def connect_to_db():
     return conn
 
 def run_query_with_params(sql_placeholder: str, params_dict: dict):
-    sql = sql_placeholder.format(**params_dict)
-    print(sql)
+    # Convertir el diccionario a una tupla en el orden de los placeholders %s
+    # En Python 3.7+, los diccionarios mantienen el orden de inserción
+    # Extraemos los valores en el orden en que aparecen en el diccionario
+    params_tuple = tuple(params_dict.values())
+    print(f"SQL: {sql_placeholder}")
+    print(f"Params: {params_tuple}")
     conn = connect_to_db()
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(sql)
+        cur.execute(sql_placeholder, params_tuple)
         rows = cur.fetchall()
     conn.close()
     return pd.DataFrame(rows)

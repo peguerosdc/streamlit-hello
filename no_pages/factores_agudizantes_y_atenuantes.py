@@ -20,9 +20,18 @@ def factores_agudizantes_y_atenuantes():
     
     # Definir subtest ANTES de usarlo
     subtest = st.session_state["subtest"]
-    
+    is_test_instance_info_complete = False
+    is_intelgence_test_complete = True
     subtest_progress_bar(st.session_state[subtest]["questions_ids"], "fa_agud_aten_1_v1")
     batch_size = 2
-    translate_db_question_and_input_structures_logic_to_streamlit_logic(subtest, "batch", qid = None, default_structure_id = "fa_agud_aten_1_v1", batch_size = batch_size, horizontal = False)
+    translate_db_question_and_input_structures_logic_to_streamlit_logic(
+        subtest,
+        "batch",
+        qid = None,
+        default_structure_id = "fa_agud_aten_1_v1",
+        batch_size = batch_size,
+        horizontal = False,
+        reinforce_with_curious_fact = True,
+    )
     st.write("--------------------------------")
     navigation_between_batches(subtest)

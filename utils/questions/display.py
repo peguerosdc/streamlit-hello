@@ -54,7 +54,12 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
 #Crear inputs desde database (dumb app) 
-def show_input_structure_from_db(question_id, input_id, section, is_horizontal=True, safe_index_default = None):
+def show_input_structure_from_db(
+    question_id,
+    input_id,
+    section, 
+    is_horizontal=True,
+    safe_index_default = None):
     structure = st.session_state[section]["input_structures"][question_id][input_id]
     previous_response = st.session_state.answers.get(question_id, {}).get(input_id, {}).get("response_text", None)
     label, label_vis = _sanitize_label(structure.get("input_text"))
@@ -302,6 +307,50 @@ def _display_qusetions_in_batch(subtest, default_structure_id, batch_size = 3, h
 def _display_all_in_one_page(subtest):
     pass
 
+def _display_info_collector():
+    """
+    Para desplegar los forms que van ir completando la información de test_instance
+    1. revisa que info falta
+    2. toma ese pedazo del form 
+    3. verifica la información
+    4. actualiza test_instance en ss
+    5. actualiza test_instance en  la BD
+    """
+    #mock
+    important_info = st.text_input("Mete información importante")
+
+def _display_curious_fact():
+    """
+    toma el siguiente dato curioso de ss
+    lo despliega bonito en un cuadrito destacado
+    """
+    next_curious_fact = st.session_state["curious_fact"]
+    # Usar st.info con estilo personalizado para destacar el dato curioso
+    st.markdown(
+        f"""
+        <div style='
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #ffd700;
+        '>
+            <h3 style='color: white; margin-top: 0;'>💡 Dato Curioso</h3>
+            <p style='color: white; font-size: 16px; line-height: 1.6; margin-bottom: 0;'>{next_curious_fact}</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+def _display_intelgence_test():
+    """
+    toma el item a desplegar en el test de inteligencia
+    lo borra para evitar repetir
+    lo despliega bonito
+    define cual es el siguiente item a desplegar
+    """
+    st.markdown(f"###**Esto es una pregunta de inteligencia**")
 
 def translate_db_question_and_input_structures_logic_to_streamlit_logic(
     subtest,
@@ -309,12 +358,35 @@ def translate_db_question_and_input_structures_logic_to_streamlit_logic(
     qid = None,
     default_structure_id = None,
     batch_size = None,
-    horizontal = True
+    horizontal = True,
+    reinforce_with_curious_fact = True
         ):
     """
     qid: es el question_id que en el view de questions_with_inputs tiene un renglon por input_id
     format: es la forma como vamos a desplegar [question_per_page|batch|all_in_one_page]
     """
+    if reinforce_with_curious_fact:
+        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+        test_id = st.session_state.get("test_id", "anonimo")
+        deterministic_rng = random.Random(f"{subtest}-{question_index}-{test_id}")
+        show_curious_fact = deterministic_rng.random() < 0.33
+        if show_curious_fact and "curious_fact" in st.session_state and st.session_state["curious_fact"]:
+            current_fact = st.session_state["curious_fact"]
+            _display_curious_fact()
+            # Solo remover el elemento que se mostró de la lista (si está en la lista)
+            if "curious_facts" in st.session_state:
+                try:
+                    st.session_state["curious_facts"].remove(current_fact)
+                except ValueError:
+                    # El elemento ya no está en la lista, está bien
+                    pass
+            # Preparar el siguiente dato curioso (sin remover, solo tomar uno aleatorio)
+            if st.session_state.get("curious_facts"):
+                random_index = random.randint(0, len(st.session_state["curious_facts"]) - 1)
+                st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
+            else:
+                # Si ya no hay más datos curiosos, limpiar el estado
+                st.session_state["curious_fact"] = ""
     if format == "question_per_page":
         _display_question_per_page(qid, subtest)
     elif format == "batch": #preguntas con una sola estructura

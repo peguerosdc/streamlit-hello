@@ -1,6 +1,6 @@
 import streamlit as st
 from pathlib import Path
-
+import random
 #probablemete esta parte de sections deba despues borrarse
 #ahorita inicialize_sections esta en 1_Bienvenida.py, 
 
@@ -19,6 +19,9 @@ sections = [
     "resultados_globales", #11
     "acciones_sugeridas" #12
 ]
+admins_ids = [
+    "8b355f01-e992-4f0b-b38a-08faa4f8e9e1"
+] #TODO: poner un booleano en la base de datos para saber si es admin o no
 
 def initialize_sections(): #TODO: las sections deben de depender del paquete pagado 🎃
     """Inicializa las sections en session_state si no existen"""
@@ -61,14 +64,19 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
                     st.rerun()
             else:
                 st.button("Siguiente", disabled=True)
-
+                
 
 #Navegacion entre batches
 def navigation_between_batches(subtest):
     total_questions = len(st.session_state[subtest]["questions_ids"])
-    end_idx = st.session_state[subtest]["end_idx"]
+    #end_idx = st.session_state[subtest]["end_idx"]
+    if "batches_info" not in st.session_state[subtest]:
+        st.session_state[subtest]["batches_info"] = {}
+    if "is_batch_finished" not in st.session_state[subtest]["batches_info"]:
+        st.session_state[subtest]["batches_info"]["is_batch_finished"] = False
     can_advance = st.session_state[subtest]["batches_info"]["is_batch_finished"]
-    
+    if "batch_index" not in st.session_state[subtest]:
+        st.session_state[subtest]["batch_index"] = 0 #TODO calcular en donde vamos 
     col1, col2 = st.columns([1, 1])
     with col1:
         if st.session_state[subtest]["batch_index"] > 0:
@@ -87,21 +95,21 @@ def navigation_between_batches(subtest):
         last_batch = (total_questions - 1) // batch_size
         is_last_batch = st.session_state[subtest]["batch_index"] >= last_batch
         
-        # DEBUG COMPLETO DEL ESTADO
-        st.write("=== ESTADO COMPLETO ===")
-        st.write(f"subtest: {subtest}")
-        st.write(f"batch_index: {st.session_state[subtest]['batch_index']}")
-        st.write(f"question_index: {st.session_state[subtest].get('question_index', 'NO EXISTE')}")
-        st.write(f"total_questions: {total_questions}")
-        st.write(f"batch_size: {batch_size}")
-        st.write(f"last_batch: {last_batch}")
-        st.write(f"is_last_batch: {is_last_batch}")
-        st.write(f"can_advance: {can_advance}")
-        st.write(f"start_idx: {st.session_state[subtest].get('start_idx', 'NO EXISTE')}")
-        st.write(f"end_idx: {st.session_state[subtest].get('end_idx', 'NO EXISTE')}")
-        st.write(f"questions_ids length: {len(st.session_state[subtest]['questions_ids'])}")
-        st.write(f"incomplete_questions: {st.session_state[subtest].get('incomplete_questions', 'NO EXISTE')}")
-        st.write("========================")
+        ## DEBUG COMPLETO DEL ESTADO
+        #st.write("=== ESTADO COMPLETO ===")
+        #st.write(f"subtest: {subtest}")
+        #st.write(f"batch_index: {st.session_state[subtest]['batch_index']}")
+        #st.write(f"question_index: {st.session_state[subtest].get('question_index', 'NO EXISTE')}")
+        #st.write(f"total_questions: {total_questions}")
+        #st.write(f"batch_size: {batch_size}")
+        #st.write(f"last_batch: {last_batch}")
+        #st.write(f"is_last_batch: {is_last_batch}")
+        #st.write(f"can_advance: {can_advance}")
+        #st.write(f"start_idx: {st.session_state[subtest].get('start_idx', 'NO EXISTE')}")
+        #st.write(f"end_idx: {st.session_state[subtest].get('end_idx', 'NO EXISTE')}")
+        #st.write(f"questions_ids length: {len(st.session_state[subtest]['questions_ids'])}")
+        #st.write(f"incomplete_questions: {st.session_state[subtest].get('incomplete_questions', 'NO EXISTE')}")
+        #st.write("========================")
         
         if not is_last_batch:
             if st.button("Siguiente", disabled=not can_advance):
@@ -170,10 +178,10 @@ def navigation_buttons():
     paid_subtests = st.session_state["paid_subtests"]
     if "test_id" in st.session_state and st.session_state["test_id"] != "anonimo":
         print("st.session_state[subtests_status]", st.session_state["subtests_status"])
-        for subtest in paid_subtests:
+        for idx, subtest in enumerate(paid_subtests):
             button = st.sidebar.button(
                 f"Ir a {subtest_seo[subtest]}", 
-                key=f"nav_btn_{subtest}"
+                key=f"nav_btn_{subtest}_{idx}"
             )
             if button:
                 st.session_state["subtest"] = subtest
@@ -193,7 +201,9 @@ def navigation_buttons():
 
 def navigation_buttons_for_admins():
     for i, section in enumerate(sections):
-        button = st.sidebar.button(f"Ir a {section}", key=f"nav_btn_{section}_{i}")
+        button = st.sidebar.button(
+            f"Ir a {section}",
+            key=f"admin_nav_btn_{section}_{i}")
         if button:
             st.session_state["section"] = section
             st.rerun()
