@@ -158,56 +158,70 @@ def generical_ask():
 def ask_for_sex():
     sex = st.selectbox("¿Cual es tu sexo asignado al nacer?", [ "Femenino", "Masculino", "Prefiero no decir"])
     if st.button("Guardar", key="save_sex"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("sex", sex, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_sex = validate_sex(sex)
+        if validated_sex is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("sex", validated_sex, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 
 def ask_for_gender_identity():
     gender_identity = st.selectbox("¿Cual es tu género?", ["Femenino", "Masculino", "No binario", "Otro", "Prefiero no decir"])
     if gender_identity == "Otro":
-        gender_identity = st.text_input("¿Cual es tu género?")
+        gender_identity = st.text_input("¿Cual es tu género?", key="gender_other_input")
     if st.button("Guardar", key="save_gender"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("gender_identity", gender_identity, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_gender = validate_gender_identity(gender_identity)
+        if validated_gender is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("gender_identity", validated_gender, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 
 def ask_for_education_level():
-    education_level = st.selectbox("¿Cual es tu nivel educativo?", ["Sin estudios formales", "Primaria", "Secundaria", "Bachillerato o equivalente", "Licenciatura", "Maestría", "Doctorado", "Posgrado", "Otro"])
+    education_level = st.selectbox("¿Cual es tu nivel educativo?", ["Sin estudios formales", "Primaria", "Secundaria", "Preparatoria o equivalente", "Licenciatura", "Maestría", "Doctorado", "Posgrado", "Especialización", "Diplomado"])
     if st.button("Guardar", key="save_education"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("education_level", education_level, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_education = validate_education_level(education_level)
+        if validated_education is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("education_level", validated_education, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_occupation():
     occupation = st.text_input("¿Cual es tu ocupación?")
     if st.button("Guardar", key="save_occupation"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("occupation", occupation, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_occupation = validate_occupation(occupation)
+        if validated_occupation is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("occupation", validated_occupation, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_country():
     country = st.selectbox("¿Cual es tu país?", ["México", "Argentina", "Colombia", "Chile", "Perú", "España", "Estados Unidos", "Otro"])
     if st.button("Guardar", key="save_country"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("country", country, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_country = validate_country(country)
+        if validated_country is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("country", validated_country, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_city():
     city = st.text_input("¿Cual es tu ciudad?")
     if st.button("Guardar", key="save_city"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("city", city, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_city = validate_city(city)
+        if validated_city is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("city", validated_city, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_zipcode():
     zipcode = st.text_input("¿Cual es tu código postal?")
     if st.button("Guardar", key="save_zipcode"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("zipcode", zipcode, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_zipcode = validate_zipcode(zipcode)
+        if validated_zipcode is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("zipcode", validated_zipcode, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_neurodivergence():
     neurodivergence = st.selectbox("¿Tienes alguna condición de salud mental previamente diagnosticada?", ["Sí", "No"])
     diagnostic_history = None
@@ -218,18 +232,31 @@ def ask_for_neurodivergence():
     #desactivar boton guardar si no hay diagnostic_history
     disabled = not diagnostic_history and spanish_to_boolean[neurodivergence]
     if st.button("Guardar", key="save_neurodivergence", disabled=disabled):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("neurodivergent_label", spanish_to_boolean[neurodivergence], st.session_state["test_id"], subtest, question_index)
-        _save_info_to_db_and_session("diagnostic_history", diagnostic_history, st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        validated_neurodivergence = validate_neurodivergence(spanish_to_boolean[neurodivergence])
+        validated_history = validate_diagnostic_history(diagnostic_history)
+        if validated_neurodivergence is not None and validated_history is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("neurodivergent_label", validated_neurodivergence, st.session_state["test_id"], subtest, question_index)
+            _save_info_to_db_and_session("diagnostic_history", validated_history, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 def ask_for_referral_source():
     referral_source = st.text_input("Código de descuento (opcional)")
     if st.button("Guardar", key="save_referral"):
-        subtest = st.session_state.get("subtest")
-        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
-        _save_info_to_db_and_session("referral_code", referral_source if referral_source else "Sin codigo de referido", st.session_state["test_id"], subtest, question_index)
-        st.rerun()
+        # Si está vacío, usar valor por defecto, sino validar
+        if not referral_source or referral_source.strip() == "":
+            validated_referral = "Sin codigo de referido"
+        else:
+            validated_referral = validate_referral_code(referral_source)
+            if validated_referral is None:
+                # Si la validación falla, usar el valor por defecto (es opcional)
+                validated_referral = "Sin codigo de referido"
+        
+        if validated_referral is not None:
+            subtest = st.session_state.get("subtest")
+            question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+            _save_info_to_db_and_session("referral_code", validated_referral, st.session_state["test_id"], subtest, question_index)
+            st.rerun()
 
 key_functions_dict = {
     "sex": ask_for_sex,
