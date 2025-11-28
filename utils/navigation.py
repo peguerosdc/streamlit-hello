@@ -41,7 +41,6 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
             if st.button("Atrás"):
                 st.session_state[subtest]["question_index"] -= 1
                 st.rerun()
-
     with col22:
         # Si es la última pregunta de la sección
         #revisar si todas las estructuras obligatorias están llenas
@@ -61,10 +60,22 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
             if mandatory_structures_filled:
                 if st.button("Siguiente"):
                     st.session_state[subtest]["question_index"] += 1
+                    # Preparar el siguiente dato curioso de forma determinista cuando avanzamos
+                    if "curious_facts" in st.session_state and st.session_state.get("curious_facts"):
+                        test_id = st.session_state.get("test_id", "anonimo")
+                        next_question_index = st.session_state[subtest]["question_index"]
+                        next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_curious_fact")
+                        random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
+                        st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
                     st.rerun()
             else:
                 st.button("Siguiente", disabled=True)
                 
+def continue_test():
+    """Marca que se debe continuar con el test después de mostrar el info collector."""
+    # Esta función ya no necesita hacer nada porque la lógica está en criterios_diagnosticos.py
+    # Solo hace rerun para volver al flujo normal
+    st.rerun()
 
 #Navegacion entre batches
 def navigation_between_batches(subtest):

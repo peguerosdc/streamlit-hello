@@ -38,6 +38,19 @@ def build_structured_test_data_from_session(): #TODO: BORRAR? croe que al final 
 def save_test_data_to_supabase(structured_test_data):
     supabase.table("test_instances").insert([structured_test_data]).execute()
 
+def update_test_data_to_supabase(test_instance_id, updates):
+    """Actualiza campos específicos de test_instance en Supabase."""
+    try:
+        supabase.table("test_instances").update(updates).eq("id", test_instance_id).execute()
+    except Exception as e:
+        # Manejo de errores de conexión
+        import httpx
+        if isinstance(e, (httpx.ConnectError, httpx.TimeoutException)):
+            st.session_state["connection_error"] = True
+            print(f"Error de conexión al actualizar test_info: {e}")
+        else:
+            raise
+
 
 #---------------------------------------------------- SAVING ANSWERS TO QUESTIONS
 def format_answer_structure_for_table_answers(

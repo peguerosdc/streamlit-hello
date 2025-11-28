@@ -3,6 +3,53 @@ import random
 from collections import defaultdict
 from utils.questions.save import save_answer
 
+#--------------------------------------- Catálogo de Degradados Reutilizable ---------------------------------------
+#------------------------------------------------------------------------------------------------------------------
+GRADIENT_CATALOG = [
+    # Degradados morados/violetas
+    {"colors": ("#667eea", "#764ba2"), "border": "#ffd700", "name": "purple_gold"},
+    {"colors": ("#8B5CF6", "#EC4899"), "border": "#FCD34D", "name": "purple_pink"},
+    {"colors": ("#6366F1", "#8B5CF6"), "border": "#FBBF24", "name": "indigo_purple"},
+    
+    # Degradados azules
+    {"colors": ("#3B82F6", "#8B5CF6"), "border": "#10B981", "name": "blue_purple"},
+    {"colors": ("#0EA5E9", "#06B6D4"), "border": "#F59E0B", "name": "sky_cyan"},
+    {"colors": ("#1E40AF", "#3B82F6"), "border": "#FCD34D", "name": "deep_blue"},
+    
+    # Degradados verdes
+    {"colors": ("#10B981", "#059669"), "border": "#F59E0B", "name": "emerald"},
+    {"colors": ("#14B8A6", "#0D9488"), "border": "#F97316", "name": "teal"},
+    {"colors": ("#22C55E", "#16A34A"), "border": "#EC4899", "name": "green_pink"},
+    
+    # Degradados naranjas/rojos
+    {"colors": ("#F59E0B", "#EF4444"), "border": "#3B82F6", "name": "orange_red"},
+    {"colors": ("#FB923C", "#F97316"), "border": "#8B5CF6", "name": "warm_orange"},
+    {"colors": ("#EF4444", "#DC2626"), "border": "#FCD34D", "name": "red_gold"},
+    
+    # Degradados rosas
+    {"colors": ("#EC4899", "#DB2777"), "border": "#10B981", "name": "pink_green"},
+    {"colors": ("#F472B6", "#EC4899"), "border": "#3B82F6", "name": "pink_blue"},
+    
+    # Degradados especiales
+    {"colors": ("#6366F1", "#EC4899"), "border": "#FCD34D", "name": "indigo_pink_gold"},
+    {"colors": ("#8B5CF6", "#10B981"), "border": "#F59E0B", "name": "purple_emerald"},
+    {"colors": ("#0EA5E9", "#EC4899"), "border": "#FCD34D", "name": "sky_pink_gold"},
+]
+
+def get_deterministic_gradient(seed_string):
+    """
+    Selecciona un degradado de forma determinista basado en una semilla.
+    
+    Args:
+        seed_string: String único que determina qué degradado se selecciona
+        
+    Returns:
+        dict con 'colors' (tupla de dos colores), 'border' (color del borde), 'name' (nombre del degradado)
+    """
+    rng = random.Random(seed_string)
+    gradient = rng.choice(GRADIENT_CATALOG)
+    return gradient
+
 def set_subtest_format(subtest):
     subtest_to_format = {
     "criterios_diagnosticos": "question_per_page",
@@ -319,22 +366,42 @@ def _display_info_collector():
     #mock
     important_info = st.text_input("Mete información importante")
 
-def _display_curious_fact():
+def _display_curious_fact(curious_fact = None, gradient_seed = None):
     """
-    toma el siguiente dato curioso de ss
-    lo despliega bonito en un cuadrito destacado
+    Muestra un dato curioso en un cuadrito destacado con degradado aleatorio pero determinista.
+    
+    Args:
+        curious_fact: El texto del dato curioso a mostrar. Si es None, se toma de session_state.
+        gradient_seed: String único para seleccionar el degradado de forma determinista.
+                       Si es None, se genera basado en el contexto actual.
     """
-    next_curious_fact = st.session_state["curious_fact"]
-    # Usar st.info con estilo personalizado para destacar el dato curioso
+    if curious_fact is None:
+        next_curious_fact = st.session_state["curious_fact"]
+    else:
+        next_curious_fact = curious_fact
+    
+    # Generar semilla para el degradado si no se proporciona
+    if gradient_seed is None:
+        test_id = st.session_state.get("test_id", "anonimo")
+        subtest = st.session_state.get("subtest", "unknown")
+        question_index = st.session_state.get(subtest, {}).get("question_index", 0)
+        gradient_seed = f"{test_id}_{subtest}_{question_index}_gradient"
+    
+    # Obtener degradado determinista
+    gradient = get_deterministic_gradient(gradient_seed)
+    color1, color2 = gradient["colors"]
+    border_color = gradient["border"]
+    
+    # Renderizar el cuadro con el degradado seleccionado
     st.markdown(
         f"""
         <div style='
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, {color1} 0%, {color2} 100%);
             padding: 20px;
             border-radius: 10px;
             margin: 20px 0;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            border-left: 5px solid #ffd700;
+            border-left: 5px solid {border_color};
         '>
             <h3 style='color: white; margin-top: 0;'>💡 Dato Curioso</h3>
             <p style='color: white; font-size: 16px; line-height: 1.6; margin-bottom: 0;'>{next_curious_fact}</p>
@@ -372,21 +439,20 @@ def translate_db_question_and_input_structures_logic_to_streamlit_logic(
         show_curious_fact = deterministic_rng.random() < 0.33
         if show_curious_fact and "curious_fact" in st.session_state and st.session_state["curious_fact"]:
             current_fact = st.session_state["curious_fact"]
-            _display_curious_fact()
+            # Generar semilla determinista para el degradado basada en la pregunta actual
+            gradient_seed = f"{test_id}_{subtest}_{question_index}_gradient"
+            _display_curious_fact(gradient_seed=gradient_seed)
             # Solo remover el elemento que se mostró de la lista (si está en la lista)
-            if "curious_facts" in st.session_state:
+            # Esto solo debe hacerse una vez por pregunta, no en cada rerun
+            question_curious_fact_key = f"{test_id}_{subtest}_{question_index}_curious_fact_removed"
+            if "curious_facts" in st.session_state and question_curious_fact_key not in st.session_state:
                 try:
                     st.session_state["curious_facts"].remove(current_fact)
+                    st.session_state[question_curious_fact_key] = True  # Marcar como removido
                 except ValueError:
                     # El elemento ya no está en la lista, está bien
                     pass
-            # Preparar el siguiente dato curioso (sin remover, solo tomar uno aleatorio)
-            if st.session_state.get("curious_facts"):
-                random_index = random.randint(0, len(st.session_state["curious_facts"]) - 1)
-                st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
-            else:
-                # Si ya no hay más datos curiosos, limpiar el estado
-                st.session_state["curious_fact"] = ""
+            # NO preparar el siguiente dato curioso aquí - se hará en navigation cuando avance la pregunta
     if format == "question_per_page":
         _display_question_per_page(qid, subtest)
     elif format == "batch": #preguntas con una sola estructura

@@ -10,7 +10,7 @@ import streamlit as st
 from utils.questions.load import load_test_data_from_supabase_by_code, load_answers_from_supabase_by_code, inicialize_seed
 from utils.questions.save import save_test_data_to_supabase
 from utils.initialize import initialize_subtests_status, go_to_appropriate_section
-from utils.welcome.validation import load_user_id_and_past_tests_from_supabase_by_email, create_user_in_supabase, spanish_to_boolean
+from utils.welcome.input_data_validation import load_user_id_and_past_tests_from_supabase_by_email, create_user_in_supabase, spanish_to_boolean
 #--------------------------------------- Funciones para inputs complicados ---------------------------------------
 #------------------------------------------------------------------------------------------------------------------
 hisp_countries_iso2_dict_hisp = {
@@ -278,12 +278,26 @@ def _create_test_instance(user_id, form_payload):
     """Crea un nuevo test con la información capturada."""
     test_id = str(uuid.uuid4())
     seed = random.randint(0, 10000)
+    # Inicializar campos esperados como None si no están en form_payload
+    default_fields = {
+        "sex": None,
+        "gender_identity": None,
+        "education_level": None,
+        "occupation": None,
+        "country": None,
+        "city": None,
+        "zipcode": None,
+        "neurodivergent_label": None,
+        "diagnostic_history": None,
+        "referral_code": None,
+    }
     test_info = {
         "id": test_id,
         "user_id": user_id,
         "seed": seed,
         "start_timestamp": str(datetime.now()),
-        **form_payload,
+        **default_fields,  # Primero los valores por defecto
+        **form_payload,    # Luego sobrescribir con lo que viene del formulario
     }
     _reset_progress_state()
     st.session_state["user_id"] = user_id
@@ -368,8 +382,7 @@ def welcome_page(): #TODO: esto es solo para separar la logica de una, desepues 
         st.markdown("### Nuevo test")
         if "existing_user_options" in st.session_state:
             _render_existing_user_options()
-
-        name = st.text_input("Nombre")
+        name = st.text_input("¿Cómo te gustaría que te llamemos?")
         email = st.text_input("Correo electrónico")
         birthdate = st.date_input(
             "Fecha de nacimiento",
@@ -377,70 +390,46 @@ def welcome_page(): #TODO: esto es solo para separar la logica de una, desepues 
             max_value=datetime.now() - timedelta(days=365 * 18),
             format="DD/MM/YYYY"
         )
-        sex = st.selectbox("Sexo", [ "Femenino", "Masculino", "Prefiero no decir"])     
-        gender_identity = st.selectbox("Género", ["Femenino", "Masculino", "No binario", "Otro", "Prefiero no decir"])
-        if gender_identity == "Otro":
-            gender_identity = st.text_input("Género (opcional)")
-        education_level = st.selectbox(
-                "Nivel educativo",
-                ["Sin estudios formales", "Primaria", "Secundaria", "Bachillerato o equivalente", 
-                "Licenciatura", "Maestría", "Doctorado", "Posgrado", "Otro"],
-                index=3 #Bachillerato o equivalente
-            )
-        occupation = st.text_input("Ocupación")  #este que puedan añadirse varios y que sea de selección pero q puedan agregar opciones
-        country, country_iso2 = input_country(all_countries_iso2)
-        state, state_iso2 = input_state(country_iso2)
-        city, latitude, longitude = input_city(country_iso2, state_iso2)
-        zipcode = st.text_input("Código postal") #Le damos preferencia  poner cp y luego presentamos estado y ciudad para verificar
-        neurodivergence = st.selectbox("¿Tienes alguna condición de salud mental previamente diagnosticada?", ["Sí", "No"]) #desplegar opciones de condiciones neurodivergentes
-        diagnostic_history = None
-        if spanish_to_boolean[neurodivergence]:
-            diagnostic_history = st.text_input("¿Cuál? (si son varias, puedes ponerlas separadas por comas)")
-        referral_source = st.text_input("Código de descuento (opcional)")
+        
         paid_package = "Premium" #eventualmente dependerá de la información que jalemos de stripe
         #TODO: verificar si el user_id ya existe en la base de datos, si existe, no se cree uno nuevo.
         # que cree un user_id con la menor fricción posible
         # que verifique todos los datos antes de guardarlos 
         if st.button("Comenzar"):
-            if not name or not email or not birthdate or not sex or not gender_identity or not education_level or not occupation or not country or not city or not zipcode or not neurodivergence or not paid_package:
-                st.warning("Por favor, completa todos los campos antes de continuar.")
-            else:
-                neurodivergence_bool = spanish_to_boolean[neurodivergence]
-                if neurodivergence_bool and not diagnostic_history:
-                    st.warning("Por favor, completa todos los campos antes de continuar.")
-                else:
-                    diagnostic_value = diagnostic_history.strip() if diagnostic_history else None
-                    form_payload = {
-                        "name": name.strip(),
-                        "email": email.strip(),
-                        "birthdate": str(birthdate),
-                        "sex": sex,
-                        "gender_identity": gender_identity.strip() if isinstance(gender_identity, str) else gender_identity,
-                        "education_level": education_level,
-                        "occupation": occupation.strip(),
-                        "country": country,
-                        "city": city,
-                        "zipcode": zipcode.strip(),
-                        "neurodivergent_label": neurodivergence_bool,
-                        "diagnostic_history": diagnostic_value if neurodivergence_bool else None,
-                        "referral_code": referral_source.strip() if referral_source else None,
-                        "paid_package": paid_package,
-                    }
+            if not name or not email or not birthdate:
+                st.warning("Por favor, completa todos los campos antes de continuar.")            
+            else:                
+                form_payload = {
+                    "name": name.strip(),
+                    "email": email.strip(),
+                    "birthdate": str(birthdate),
+                    #"sex": sex,
+                    #"gender_identity": gender_identity.strip() if isinstance(gender_identity, str) else gender_identity,
+                    #"education_level": education_level,
+                    #"occupation": occupation.strip(),
+                    #"country": country,
+                    #"city": city,
+                    #"zipcode": zipcode.strip(),
+                    #"neurodivergent_label": neurodivergence_bool,
+                    #"diagnostic_history": diagnostic_value if neurodivergence_bool else None,
+                    #"referral_code": referral_source.strip() if referral_source else None,
+                    "paid_package": paid_package,
+                }
 
-                    user_id, past_tests = load_user_id_and_past_tests_from_supabase_by_email(email)
-                    if user_id:
-                        st.session_state["existing_user_options"] = {
-                            "user_id": user_id,
-                            "past_tests": past_tests or [],
-                            "form_payload": form_payload,
-                        }
-                        st.rerun()
+                user_id, past_tests = load_user_id_and_past_tests_from_supabase_by_email(email)
+                if user_id:
+                    st.session_state["existing_user_options"] = {
+                        "user_id": user_id,
+                        "past_tests": past_tests or [],
+                        "form_payload": form_payload,
+                    }
+                    st.rerun()
+                else:
+                    user_id = create_user_in_supabase(email, name, user_id=None, is_data_fake=False)
+                    if not user_id:
+                        st.error("Error al crear el usuario. Por favor, intenta de nuevo.")
                     else:
-                        user_id = create_user_in_supabase(email, name, user_id=None, is_data_fake=False)
-                        if not user_id:
-                            st.error("Error al crear el usuario. Por favor, intenta de nuevo.")
-                        else:
-                            _create_test_instance(user_id, form_payload)
+                        _create_test_instance(user_id, form_payload)
 
     # REANUDAR SESIÓN
     elif st.session_state["welcome_mode"] == "resume":
