@@ -22,73 +22,31 @@ def criterios_diagnosticos():
     question_set_ids = st.session_state[subtest]["questions_ids"]
     qid = question_set_ids[st.session_state[subtest]["question_index"]] 
     
-    # Inicializar alternate si no existe
+    # Inicializar flag de alternación
     if "alternate" not in st.session_state:
         st.session_state["alternate"] = True
     
     alternate = st.session_state.get("alternate", True)
     
-    # FLUJO CORRECTO:
-    # 1. Si alternate es False, significa que acabamos de mostrar un collector,
-    #    así que SIEMPRE mostrar pregunta del test normal y reactivar alternate
-    # 2. Si alternate es True, mostrar pregunta del test normal
-    # 3. La decisión de mostrar alternate se hace en navigation_between_questions
-    #    cuando el usuario presiona "Siguiente"
-    
+    # Si acabamos de mostrar un collector, reactivar alternate para la siguiente iteración
     if not alternate:
-        # Acabamos de mostrar un collector, ahora mostrar pregunta del test normal
-        # y reactivar alternate para la siguiente iteración
         st.session_state["alternate"] = True
     
-    # Verificar si debemos mostrar un alternate en esta ejecución
-    # IMPORTANTE: show_alternate_now solo se establece en navigation_between_questions
-    # cuando el usuario presiona "Siguiente", y se limpia cuando el usuario guarda exitosamente
-    # 
-    # CRÍTICO: Solo mostrar alternate si:
-    # 1. alternate es True (no acabamos de mostrar un collector)
-    # 2. show_alternate_now es True (se decidió mostrar después de presionar "Siguiente")
-    # 
-    # Si show_alternate_now está en True, significa que se decidió mostrar un alternate después
-    # de presionar "Siguiente". En ese caso, lo mostramos y usamos st.stop() para detener la ejecución.
+    # Mostrar alternate si está activado (solo cuando el usuario presiona "Siguiente")
     if alternate and st.session_state.get("show_alternate_now", False):
-        # Mostrar el alternate (esto usa st.stop() y detiene la ejecución)
         alternate_shown = show_alternate_content(
             test_id=st.session_state["test_id"],
             subtest=subtest,
             question_index=st.session_state[subtest]["question_index"],
             alternate=True
         )
-        # Si show_alternate_content retorna False, significa que no se mostró ningún alternate
-        # (por ejemplo, no hay collectors disponibles). En ese caso, limpiar el flag.
+        # Si no se mostró ningún alternate, limpiar el flag
         if not alternate_shown:
             st.session_state["show_alternate_now"] = False
-        # Si alternate_shown es True, show_alternate_content usó st.stop() y detuvo la ejecución
-        # show_alternate_now se limpiará cuando el usuario guarde exitosamente en las funciones ask_for_*
-        # o cuando el pseudo_raven termine o responda
-        return  # No debería llegar aquí porque show_alternate_content usa st.stop()
+        return
     
-    # IMPORTANTE: Si llegamos aquí, significa que NO estamos mostrando el alternate.
-    # Esto puede pasar por dos razones:
-    # 1. show_alternate_now es False (no se decidió mostrar alternate)
-    # 2. alternate es False (acabamos de mostrar un collector y ahora mostramos el test normal)
-    #
-    # Si show_alternate_now está en True pero no mostramos el alternate (porque alternate es False),
-    # NO limpiamos el flag aquí, porque queremos que se muestre en el siguiente rerun cuando
-    # alternate vuelva a ser True.
-    #
-    # Sin embargo, si show_alternate_now está en True y alternate también es True pero no mostramos
-    # el alternate, significa que hay un problema. En ese caso, limpiamos el flag para evitar
-    # que se muestre cuando el usuario interactúa con widgets del test normal (como radios).
-    # Esto previene que se muestre cuando el usuario solo interactúa con radios del test normal.
-    #
-    # CRÍTICO: Si alternate es True y show_alternate_now es True pero no mostramos el alternate,
-    # significa que show_alternate_content retornó False (no hay collectors disponibles o hubo un error).
-    # En ese caso, ya limpiamos el flag arriba. Si llegamos aquí, show_alternate_now debería estar
-    # en False. Si no lo está, lo limpiamos para evitar problemas.
+    # Limpiar show_alternate_now si está activo pero no se mostró (evita que se muestre al interactuar con widgets)
     if alternate and st.session_state.get("show_alternate_now", False):
-        # Si alternate es True y show_alternate_now es True pero no mostramos el alternate,
-        # significa que hay un problema. Limpiamos el flag para evitar que se muestre
-        # cuando el usuario interactúa con widgets del test normal.
         st.session_state["show_alternate_now"] = False
     
     # Mostrar pregunta del test normal

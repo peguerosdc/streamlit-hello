@@ -42,12 +42,9 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
                 st.session_state[subtest]["question_index"] -= 1
                 st.rerun()
     with col22:
-        # Si es la última pregunta de la sección
-        #revisar si todas las estructuras obligatorias están llenas
+        # Verificar si todas las estructuras obligatorias están completas
         mandatory_structures_filled = all(answer_dict.get(structure) is not None for structure in mandatory_structures)
-        print("mandatory_structures_filled", mandatory_structures_filled)
-        print("mandatory_structures", mandatory_structures)
-        print("answer_dict", answer_dict)
+        
         if st.session_state[subtest]["question_index"] == len(questions_set) - 1:
             if mandatory_structures_filled:
                 if st.button("Finalizar sección"):
@@ -60,7 +57,8 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
             if mandatory_structures_filled:
                 if st.button("Siguiente"):
                     st.session_state[subtest]["question_index"] += 1
-                    # Preparar el siguiente dato curioso de forma determinista cuando avanzamos
+                    
+                    # Preparar siguiente dato curioso (determinista)
                     if "curious_facts" in st.session_state and st.session_state.get("curious_facts"):
                         test_id = st.session_state.get("test_id", "anonimo")
                         next_question_index = st.session_state[subtest]["question_index"]
@@ -68,7 +66,7 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
                         random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
                         st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
                     
-                    # Decidir si mostrar un alternate después de avanzar
+                    # Decidir si mostrar alternate después de avanzar
                     from utils.alternate import should_show_alternate_after_question
                     if should_show_alternate_after_question(
                         test_id=st.session_state.get("test_id", "anonimo"),

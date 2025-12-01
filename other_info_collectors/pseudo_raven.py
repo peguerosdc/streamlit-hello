@@ -133,14 +133,12 @@ def _select_next_ordered_question():
         question = question_list[question_index]
         pseudo_raven_state["last_question_index"] = question_index
         pseudo_raven_state["last_question_id"] = question["id"]
-        # Guardar la dificultad de la primera pregunta (aunque aún no sabemos si será correcta)
-        # Esto se actualizará cuando el usuario responda
+        # Guardar dificultad de la primera pregunta (se actualizará cuando el usuario responda)
         pseudo_raven_state["last_question_difficulty"] = question.get("difficulty_order", 0)
         print(f"DEBUG: Primera pregunta seleccionada: {question['id']} en índice {question_index}")
         return question
 
-    # IMPORTANTE: Guardar la última pregunta y su resultado ANTES de recortar la lista
-    # Esto es necesario para calcular el nivel final cuando la lista quede vacía
+    # Guardar información de la última pregunta antes de recortar (necesario para calcular nivel final)
     last_question = question_list[last_question_index]
     pseudo_raven_state["last_question_difficulty"] = last_question.get("difficulty_order", 0)
     pseudo_raven_state["last_question_was_correct"] = current_is_correct
@@ -203,28 +201,22 @@ def show_pseudo_raven_question():
         if st.button("Guardar", key=f"save_raven_{question['id']}"):
             is_correct = respuesta == question.get("correct_answer")
             st.session_state["pseudo_raven"]["current_is_correct"] = is_correct
-            # Después de responder, siempre mostrar el test normal (alternate = False)
+            # Limpiar flags para volver al test normal
             st.session_state["alternate"] = False
-            # IMPORTANTE: Limpiar show_alternate_now para que no se muestre el pseudo_raven
-            # cuando el usuario interactúa con radios del test normal
             st.session_state["show_alternate_now"] = False
             st.rerun()
         # Detener la ejecución aquí para evitar el parpadeo
         st.stop()
     except (IndexError, KeyError) as e:
-        # Test terminado - calcular resultado final
-        # La lógica es:
-        # 1. Identificar la última pregunta que se mostró antes de que la lista quedara vacía
-        # 2. Si esa pregunta se respondió correctamente, el nivel es su difficulty_order
-        # 3. Si esa pregunta NO se respondió correctamente, el nivel es difficulty_order - 1
+        # Test terminado - calcular nivel final
+        # Si última pregunta fue correcta: nivel = difficulty_order
+        # Si última pregunta fue incorrecta: nivel = difficulty_order - 1
         last_question_difficulty = st.session_state["pseudo_raven"].get("last_question_difficulty", 0)
         last_question_was_correct = st.session_state["pseudo_raven"].get("last_question_was_correct", False)
         
         if last_question_was_correct:
-            # Si la última pregunta se respondió correctamente, el nivel es su difficulty_order
             final_difficulty = last_question_difficulty
         else:
-            # Si la última pregunta NO se respondió correctamente, el nivel es difficulty_order - 1
             final_difficulty = max(0, last_question_difficulty - 1)
         
         print(f"DEBUG: Última pregunta - difficulty: {last_question_difficulty}, correcta: {last_question_was_correct}")
@@ -233,10 +225,8 @@ def show_pseudo_raven_question():
         st.success(f"✅ Test de inteligencia completado. Nivel estimado: {final_difficulty}/15")
         if "result" not in st.session_state["pseudo_raven"]:
             st.session_state["pseudo_raven"]["result"] = final_difficulty
-        # Después de terminar, siempre mostrar el test normal
+        
+        # Limpiar flags para volver al test normal
         st.session_state["alternate"] = False
-        # IMPORTANTE: Limpiar show_alternate_now para que no se muestre el pseudo_raven
-        # cuando el usuario interactúa con radios del test normal
         st.session_state["show_alternate_now"] = False
-        # Detener la ejecución para evitar el parpadeo
         st.stop()
