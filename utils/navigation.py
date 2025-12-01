@@ -67,6 +67,16 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
                         next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_curious_fact")
                         random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
                         st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
+                    
+                    # Decidir si mostrar un alternate después de avanzar
+                    from utils.alternate import should_show_alternate_after_question
+                    if should_show_alternate_after_question(
+                        test_id=st.session_state.get("test_id", "anonimo"),
+                        subtest=subtest,
+                        question_index=st.session_state[subtest]["question_index"]
+                    ):
+                        st.session_state["show_alternate_now"] = True
+                    
                     st.rerun()
             else:
                 st.button("Siguiente", disabled=True)

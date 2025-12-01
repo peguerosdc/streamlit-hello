@@ -197,7 +197,7 @@ def _display_question_per_page(qid, subtest):
     #0.0 Recuperar texto y estructuras
     text = st.session_state[subtest]["input_structures"][qid]["text"]
     structures_in_question = {k: v for k, v in st.session_state[subtest]["input_structures"][qid].items() if k not in ["text"]}
-    print("structures_in_question", structures_in_question.keys(), "question_id", qid, "--------------------------------")
+    # print("structures_in_question", structures_in_question.keys(), "question_id", qid, "--------------------------------")
 
     #0.1. Desplegar el texto de la pregunta actual
     st.markdown(f"### ⭐️ **{text}**")
@@ -222,11 +222,11 @@ def _display_question_per_page(qid, subtest):
             else:
                 for structure in structures:
                     structures_in_question[structure]["new_input_order"] = float(input_order)
-        print("structures_in_question", structures_in_question)
+        # print("structures_in_question", structures_in_question)
         sorted_structures_in_question = dict(sorted(structures_in_question.items(), key=lambda x: x[1]["new_input_order"])) 
-        print("structures successfully shuffled")
+        # print("structures successfully shuffled")
     except:
-        print("structures not shuffled")
+        # print("structures not shuffled")
         sorted_structures_in_question = dict(sorted(structures_in_question.items(), key=lambda x: x[1]["input_order"], reverse=False))
     #1.2 Recuperar la respuesta previa
     text_answer_dict = {structure: st.session_state.answers.get(qid, {}).get(structure, {}).get("response_text", None) for structure in sorted_structures_in_question}
@@ -234,8 +234,8 @@ def _display_question_per_page(qid, subtest):
     # 2. Mostrar preguntas y opciones     
     #lista de booleanos que indica si se debe guardar la respuesta inmediatamente  
     for input_id, structure in sorted_structures_in_question.items():
-        print("input_id", input_id)
-        print("strucure")
+        # print("input_id", input_id)
+        # print("strucure")
         
         #2.2. Recuperar las dependencias lógicas: son restrictivas, si no se indica, se asume que se debe mostrar
         condition = structure.get("logic_structure_dependencies", None)     
@@ -244,14 +244,14 @@ def _display_question_per_page(qid, subtest):
             condition = ' and '.join([f'(text_answer_dict["{k}"] {v[0]} "{v[1]}")' for k, v in condition.items()])
         else:
             condition = "True"
-        print("--------------------------------")
-        print("condition", condition)
-        print("eval(condition)", eval(condition))
-        print("value of answer for input_id", input_id, "is", text_answer_dict[input_id])
-        print("ahorita se esta evaluando el structure ", input_id)
-        for structure_id, text in text_answer_dict.items():
-            print(f"text_answer_dict[{structure_id}]", text)
-        print("--------------------------------")
+        # print("--------------------------------")
+        # print("condition", condition)
+        # print("eval(condition)", eval(condition))
+        # print("value of answer for input_id", input_id, "is", text_answer_dict[input_id])
+        # print("ahorita se esta evaluando el structure ", input_id)
+        # for structure_id, text in text_answer_dict.items():
+        #     print(f"text_answer_dict[{structure_id}]", text)
+        # print("--------------------------------")
         if eval(condition):
             #2.3. Desplegar los input_structures de la pregunta junto con sus textos                
             if structure["upper_markdown"] is not None:
@@ -271,8 +271,8 @@ def _display_question_per_page(qid, subtest):
             if structure["lower_markdown"] is not None:
                 if len(str(structure["lower_markdown"])) > 0:
                     st.markdown(structure["lower_markdown"])            
-            print("structure", structure)
-            print("structure['save_immediately']", structure["save_immediately"])
+            # print("structure", structure)
+            # print("structure['save_immediately']", structure["save_immediately"])
             if structure["save_immediately"]:
                 db_answer_dict = save_answer(subtest, qid, input_id, structure_response, text_answer_dict, response_value_function=None)
             vspace(structure["vspace_size"])
@@ -309,18 +309,18 @@ def _display_qusetions_in_batch(subtest, default_structure_id, batch_size = 3, h
     st.session_state[subtest]["start_idx"] = start_idx
     st.session_state[subtest]["end_idx"] = end_idx
 
-    # DEBUG COMPLETO
-    print(f"=== DISPLAY DEBUG ===")
-    print(f"subtest: {subtest}")
-    print(f"batch_index: {st.session_state[subtest]['batch_index']}")
-    print(f"question_index: {st.session_state[subtest].get('question_index', 'NO EXISTE')}")
-    print(f"batch_size: {batch_size}")
-    print(f"start_idx: {start_idx}")
-    print(f"end_idx: {end_idx}")
-    print(f"questions_set length: {len(questions_set)}")
-    print(f"showing questions: {questions_set[start_idx:end_idx] if start_idx < len(questions_set) else 'OUT OF RANGE'}")
-    print(f"incomplete_questions: {st.session_state[subtest].get('incomplete_questions', 'NO EXISTE')}")
-    print("====================")
+    # DEBUG COMPLETO (comentado)
+    # print(f"=== DISPLAY DEBUG ===")
+    # print(f"subtest: {subtest}")
+    # print(f"batch_index: {st.session_state[subtest]['batch_index']}")
+    # print(f"question_index: {st.session_state[subtest].get('question_index', 'NO EXISTE')}")
+    # print(f"batch_size: {batch_size}")
+    # print(f"start_idx: {start_idx}")
+    # print(f"end_idx: {end_idx}")
+    # print(f"questions_set length: {len(questions_set)}")
+    # print(f"showing questions: {questions_set[start_idx:end_idx] if start_idx < len(questions_set) else 'OUT OF RANGE'}")
+    # print(f"incomplete_questions: {st.session_state[subtest].get('incomplete_questions', 'NO EXISTE')}")
+    # print("====================")
 
     current_batch = questions_set[start_idx:end_idx]
 
@@ -330,7 +330,7 @@ def _display_qusetions_in_batch(subtest, default_structure_id, batch_size = 3, h
         answer_dict = {default_structure_id: st.session_state["answers"].get(question_id, {}).get(default_structure_id, {}).get("response_text", None)}
         
         texto = st.session_state[subtest]["input_structures"][question_id]["text"]
-        print("pregunta_id", question_id)
+        # print("pregunta_id", question_id)
         st.markdown(f"#### ⭐️ **{texto}**")
         structure_response = show_input_structure_from_db(
             question_id,
