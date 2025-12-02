@@ -108,12 +108,6 @@ def navigation_between_batches(subtest):
         last_batch = (total_questions - 1) // batch_size
         is_last_batch = st.session_state[subtest]["batch_index"] >= last_batch
         
-    with col2:
-        # Verificar si estamos en el último batch
-        batch_size = 2  # Debe coincidir con el batch_size usado en display.py
-        last_batch = (total_questions - 1) // batch_size
-        is_last_batch = st.session_state[subtest]["batch_index"] >= last_batch
-        
         ## DEBUG COMPLETO DEL ESTADO
         #st.write("=== ESTADO COMPLETO ===")
         #st.write(f"subtest: {subtest}")
@@ -133,6 +127,27 @@ def navigation_between_batches(subtest):
         if not is_last_batch:
             if st.button("Siguiente", disabled=not can_advance):
                 st.session_state[subtest]["batch_index"] += 1
+                
+                # Calcular question_index para el siguiente batch
+                batch_size = 2
+                next_question_index = st.session_state[subtest]["batch_index"] * batch_size
+                
+                # Preparar siguiente dato curioso (determinista)
+                if "curious_facts" in st.session_state and st.session_state.get("curious_facts"):
+                    test_id = st.session_state.get("test_id", "anonimo")
+                    next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_curious_fact")
+                    random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
+                    st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
+                
+                # Decidir si mostrar alternate después de avanzar
+                from utils.alternate import should_show_alternate_after_question
+                if should_show_alternate_after_question(
+                    test_id=st.session_state.get("test_id", "anonimo"),
+                    subtest=subtest,
+                    question_index=next_question_index
+                ):
+                    st.session_state["show_alternate_now"] = True
+                
                 st.rerun()
         else:
             if st.button("Finalizar", disabled=not can_advance):

@@ -426,7 +426,9 @@ def translate_db_question_and_input_structures_logic_to_streamlit_logic(
     default_structure_id = None,
     batch_size = None,
     horizontal = True,
-    reinforce_with_curious_fact = True
+    reinforce_with_curious_fact = True,
+    probability_of_curious_fact = 0.33,
+    different_curious_facts_list = None,
         ):
     """
     qid: es el question_id que en el view de questions_with_inputs tiene un renglon por input_id
@@ -436,7 +438,7 @@ def translate_db_question_and_input_structures_logic_to_streamlit_logic(
         question_index = st.session_state.get(subtest, {}).get("question_index", 0)
         test_id = st.session_state.get("test_id", "anonimo")
         deterministic_rng = random.Random(f"{subtest}-{question_index}-{test_id}")
-        show_curious_fact = deterministic_rng.random() < 0.33
+        show_curious_fact = deterministic_rng.random() < probability_of_curious_fact
         if show_curious_fact and "curious_fact" in st.session_state and st.session_state["curious_fact"]:
             current_fact = st.session_state["curious_fact"]
             # Generar semilla determinista para el degradado basada en la pregunta actual
