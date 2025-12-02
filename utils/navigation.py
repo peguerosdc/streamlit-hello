@@ -59,9 +59,16 @@ def navigation_between_questions(questions_set, answer_dict, subtest, mandatory_
                     st.session_state[subtest]["question_index"] += 1
                     
                     # Preparar siguiente dato curioso (determinista)
-                    if "curious_facts" in st.session_state and st.session_state.get("curious_facts"):
-                        test_id = st.session_state.get("test_id", "anonimo")
-                        next_question_index = st.session_state[subtest]["question_index"]
+                    test_id = st.session_state.get("test_id", "anonimo")
+                    next_question_index = st.session_state[subtest]["question_index"]
+                    
+                    # Preparar fact de lista personalizada si existe para este subtest
+                    from utils.questions.display import _prepare_next_custom_curious_fact
+                    _prepare_next_custom_curious_fact(subtest, test_id, next_question_index)
+                    
+                    # Preparar fact de lista principal (solo si no hay lista personalizada)
+                    custom_facts_key = f"curious_facts_{subtest}_{test_id}"
+                    if "curious_facts" in st.session_state and st.session_state.get("curious_facts") and custom_facts_key not in st.session_state:
                         next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_curious_fact")
                         random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
                         st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]
@@ -131,10 +138,15 @@ def navigation_between_batches(subtest):
                 # Calcular question_index para el siguiente batch
                 batch_size = 2
                 next_question_index = st.session_state[subtest]["batch_index"] * batch_size
+                test_id = st.session_state.get("test_id", "anonimo")
                 
-                # Preparar siguiente dato curioso (determinista)
-                if "curious_facts" in st.session_state and st.session_state.get("curious_facts"):
-                    test_id = st.session_state.get("test_id", "anonimo")
+                # Preparar fact de lista personalizada si existe para este subtest
+                from utils.questions.display import _prepare_next_custom_curious_fact
+                _prepare_next_custom_curious_fact(subtest, test_id, next_question_index)
+                
+                # Preparar fact de lista principal (solo si no hay lista personalizada)
+                custom_facts_key = f"curious_facts_{subtest}_{test_id}"
+                if "curious_facts" in st.session_state and st.session_state.get("curious_facts") and custom_facts_key not in st.session_state:
                     next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_curious_fact")
                     random_index = next_deterministic_rng.randint(0, len(st.session_state["curious_facts"]) - 1)
                     st.session_state["curious_fact"] = st.session_state["curious_facts"][random_index]

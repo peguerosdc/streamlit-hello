@@ -348,8 +348,11 @@ def _display_qusetions_in_batch(subtest, default_structure_id, batch_size = 3, h
             answer_dict, 
             response_value_function=None
             )
-        is_batch_finished = len(answered_questions_in_batch) == batch_size
-        st.session_state[subtest]["batches_info"]["is_batch_finished"] = is_batch_finished
+    
+    # Verificar si el batch está terminado: todas las preguntas del batch actual deben estar respondidas
+    # Esto funciona incluso si el último batch tiene menos preguntas que batch_size
+    is_batch_finished = len(answered_questions_in_batch) == len(current_batch)
+    st.session_state[subtest]["batches_info"]["is_batch_finished"] = is_batch_finished
 
 def _display_all_in_one_page(subtest):
     pass
@@ -365,6 +368,22 @@ def _display_info_collector():
     """
     #mock
     important_info = st.text_input("Mete información importante")
+
+def _prepare_next_custom_curious_fact(subtest, test_id, next_question_index):
+    """
+    Prepara el siguiente curious fact de una lista personalizada para un subtest específico.
+    Solo se ejecuta si existe una lista personalizada para ese subtest.
+    """
+    custom_facts_key = f"curious_facts_{subtest}_{test_id}"
+    custom_fact_key = f"curious_fact_{subtest}_{test_id}"
+    
+    if custom_facts_key in st.session_state and st.session_state.get(custom_facts_key):
+        if st.session_state[custom_facts_key]:  # Si aún hay facts disponibles
+            next_deterministic_rng = random.Random(f"{test_id}_{subtest}_{next_question_index}_next_custom_curious_fact")
+            random_index = next_deterministic_rng.randint(0, len(st.session_state[custom_facts_key]) - 1)
+            st.session_state[custom_fact_key] = st.session_state[custom_facts_key][random_index]
+        else:
+            st.session_state[custom_fact_key] = ""
 
 def _display_curious_fact(curious_fact = None, gradient_seed = None):
     """
@@ -439,22 +458,57 @@ def translate_db_question_and_input_structures_logic_to_streamlit_logic(
         test_id = st.session_state.get("test_id", "anonimo")
         deterministic_rng = random.Random(f"{subtest}-{question_index}-{test_id}")
         show_curious_fact = deterministic_rng.random() < probability_of_curious_fact
-        if show_curious_fact and "curious_fact" in st.session_state and st.session_state["curious_fact"]:
-            current_fact = st.session_state["curious_fact"]
-            # Generar semilla determinista para el degradado basada en la pregunta actual
-            gradient_seed = f"{test_id}_{subtest}_{question_index}_gradient"
-            _display_curious_fact(gradient_seed=gradient_seed)
-            # Solo remover el elemento que se mostró de la lista (si está en la lista)
-            # Esto solo debe hacerse una vez por pregunta, no en cada rerun
-            question_curious_fact_key = f"{test_id}_{subtest}_{question_index}_curious_fact_removed"
-            if "curious_facts" in st.session_state and question_curious_fact_key not in st.session_state:
-                try:
-                    st.session_state["curious_facts"].remove(current_fact)
-                    st.session_state[question_curious_fact_key] = True  # Marcar como removido
-                except ValueError:
-                    # El elemento ya no está en la lista, está bien
-                    pass
-            # NO preparar el siguiente dato curioso aquí - se hará en navigation cuando avance la pregunta
+        
+        # Determinar qué lista de facts usar
+        if different_curious_facts_list is not None:
+            # Usar lista personalizada - crear claves únicas por subtest para no interferir con la lista principal
+            custom_facts_key = f"curious_facts_{subtest}_{test_id}"
+            custom_fact_key = f"curious_fact_{subtest}_{test_id}"
+            
+            # Inicializar la lista personalizada si no existe
+            if custom_facts_key not in st.session_state:
+                st.session_state[custom_facts_key] = different_curious_facts_list.copy()
+            
+            # Inicializar el fact actual si no existe o está vacío
+            if custom_fact_key not in st.session_state or not st.session_state[custom_fact_key]:
+                if st.session_state.get(custom_facts_key):
+                    # Seleccionar fact determinísticamente basado en question_index para variar por pregunta
+                    custom_rng = random.Random(f"{test_id}_{subtest}_{question_index}_custom_fact_init")
+                    random_index = custom_rng.randint(0, len(st.session_state[custom_facts_key]) - 1)
+                    st.session_state[custom_fact_key] = st.session_state[custom_facts_key][random_index]
+                else:
+                    st.session_state[custom_fact_key] = ""
+            
+            # Mostrar el fact si corresponde
+            if show_curious_fact and st.session_state.get(custom_fact_key):
+                current_fact = st.session_state[custom_fact_key]
+                gradient_seed = f"{test_id}_{subtest}_{question_index}_gradient"
+                _display_curious_fact(curious_fact=current_fact, gradient_seed=gradient_seed)
+                
+                # Remover el fact mostrado de la lista personalizada (solo una vez por pregunta)
+                question_custom_fact_key = f"{test_id}_{subtest}_{question_index}_custom_curious_fact_removed"
+                if question_custom_fact_key not in st.session_state:
+                    if custom_facts_key in st.session_state:
+                        try:
+                            st.session_state[custom_facts_key].remove(current_fact)
+                            st.session_state[question_custom_fact_key] = True
+                        except ValueError:
+                            pass
+        else:
+            # Usar la lista principal (comportamiento original)
+            if show_curious_fact and "curious_fact" in st.session_state and st.session_state["curious_fact"]:
+                current_fact = st.session_state["curious_fact"]
+                gradient_seed = f"{test_id}_{subtest}_{question_index}_gradient"
+                _display_curious_fact(gradient_seed=gradient_seed)
+                
+                # Solo remover el elemento que se mostró de la lista (si está en la lista)
+                question_curious_fact_key = f"{test_id}_{subtest}_{question_index}_curious_fact_removed"
+                if "curious_facts" in st.session_state and question_curious_fact_key not in st.session_state:
+                    try:
+                        st.session_state["curious_facts"].remove(current_fact)
+                        st.session_state[question_curious_fact_key] = True
+                    except ValueError:
+                        pass
     if format == "question_per_page":
         _display_question_per_page(qid, subtest)
     elif format == "batch": #preguntas con una sola estructura

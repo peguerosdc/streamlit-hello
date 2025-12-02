@@ -95,7 +95,7 @@ def comorbilidad_tp():
         batch_size = batch_size,
         horizontal = False,
         reinforce_with_curious_fact = True,
-        probability_of_curious_fact = 0.33,
+        probability_of_curious_fact = 0.66,
         different_curious_facts_list = personality_facts,
     )
     st.write("--------------------------------")

@@ -62,6 +62,8 @@ def factores_agudizantes_y_atenuantes():
         batch_size = batch_size,
         horizontal = False,
         reinforce_with_curious_fact = True,
+        probability_of_curious_fact = 0.40,
+        different_curious_facts_list = None
     )
     st.write("--------------------------------")
     navigation_between_batches(subtest)

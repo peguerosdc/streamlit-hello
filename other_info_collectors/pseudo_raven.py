@@ -226,7 +226,12 @@ def show_pseudo_raven_question():
         if "result" not in st.session_state["pseudo_raven"]:
             st.session_state["pseudo_raven"]["result"] = final_difficulty
         
-        # Limpiar flags para volver al test normal
-        st.session_state["alternate"] = False
-        st.session_state["show_alternate_now"] = False
+        # Botón para continuar con el test normal
+        if st.button("Continuar con el test", key="continue_after_intelligence_test"):
+            # Limpiar flags para volver al test normal
+            st.session_state["alternate"] = False
+            st.session_state["show_alternate_now"] = False
+            st.rerun()
+        
+        # Detener la ejecución hasta que el usuario presione el botón
         st.stop()
