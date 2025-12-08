@@ -6,8 +6,8 @@ import os
 import dotenv
 import pandas as pd
 dotenv.load_dotenv()
-url: str = st.secrets["SUPABASE_URL"]
-key: str = st.secrets["SUPABASE_KEY"]
+url: str = os.getenv("SUPABASE_URL") or st.secrets["SUPABASE_URL"]
+key: str = os.getenv("SUPABASE_KEY") or st.secrets["SUPABASE_KEY"]
 supabase: Client = create_client(url, key)
 
 
