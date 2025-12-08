@@ -241,8 +241,12 @@ def navigation_buttons():
         else:
             results_available = False
             
-        st.sidebar.button("Ir a resultados globales", disabled=not results_available, key="nav_btn_resultados")
-        st.sidebar.button("Ir a acciones sugeridas", disabled=not results_available, key="nav_btn_acciones")
+        if st.sidebar.button("Ir a resultados globales", disabled=not results_available, key="nav_btn_resultados"):
+            st.session_state["section"] = "resultados_globales"
+            st.rerun()
+        if st.sidebar.button("Ir a acciones sugeridas", disabled=not results_available, key="nav_btn_acciones"):
+            st.session_state["section"] = "acciones_sugeridas"
+            st.rerun()
 
 
 def navigation_buttons_for_admins():

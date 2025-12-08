@@ -206,6 +206,38 @@ remaining_countries_iso2 = {
   "Zimbabue": "ZW"
 }
 all_countries_iso2 = {**hisp_countries_iso2_dict_hisp, **remaining_countries_iso2}
+occupations_latam = [
+    "Estudiantes (educación básica / media)",
+    "Estudiantes universitarios / de posgrado",
+    "Profesores de educación básica",
+    "Profesores de educación media / preparatoria",
+    "Profesores universitarios",
+    "Docentes / instructores técnicos o de oficios",
+    "Trabajadores de gobierno / sector público",
+    "Trabajadores administrativos y de oficina",
+    "Trabajadores corporativos / ejecutivos",
+    "Emprendedores / autoempleados",
+    "Comerciantes pequeños / microemprendimientos",
+    "Trabajadores informales (venta ambulante, changas, freelance no registrado)",
+    "Trabajadoras del hogar / servicio doméstico",
+    "Cuidadoras (adultos mayores, bebés, personas con discapacidad)",
+    "Profesionales de la salud (médicos, enfermeras, psicólogos, terapeutas)",
+    "Salud alternativa (herbolaria, reiki, biomagnetismo, masajes)",
+    "Militares / policías / guardias de seguridad",
+    "Construcción / albañilería / obra",
+    "Mecánicos / técnicos / electricistas / gasistas",
+    "Transporte (choferes, repartidores, taxistas, Uber, camioneros)",
+    "Campo / agricultura / ganadería / pesca",
+    "Industria / manufactura / maquila",
+    "Arte y cultura (música, danza, teatro, artes visuales)",
+    "Creativos digitales (diseño, animación, marketing, redes sociales)",
+    "Periodismo / medios de comunicación",
+    "Religiosos / líderes espirituales",
+    "Líderes comunitarios / representantes vecinales",
+    "Desempleados / búsqueda activa de empleo",
+    "Jubilados / pensionados",
+    "Trabajo de cuidado no remunerado dentro del hogar"
+]
 
 def input_country(all_countries_iso2):
     countries = list(all_countries_iso2.keys())

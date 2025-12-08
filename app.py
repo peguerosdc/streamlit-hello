@@ -8,6 +8,7 @@ from no_pages.resultados_de_factores_agudizantes_y_atenuantes import resultados_
 from no_pages.resultados_de_criterios_diagnosticos import resultados_de_criterios_diagnosticos
 from no_pages.resultados_globales import resultados_globales
 from no_pages.comorbilidad_tp import comorbilidad_tp
+from no_pages.resultados_de_comorbilidad_tp import resultados_de_comorbilidad_tp
 #from no_pages.funciones_ejecutivas import funciones_ejecutivas    
 
 st.set_page_config(page_title="ADHD Test")
@@ -54,15 +55,7 @@ elif st.session_state["section"] == "comorbilidad_tp":
     comorbilidad_tp()
 elif st.session_state["section"] == "resultados_de_comorbilidad_tp":
     st.session_state["subtest"] = "comorbilidad_tp"
-    # Importar y ejecutar el módulo de resultados (archivo con nombre numérico)
-    import importlib.util
-    import sys
-    from pathlib import Path
-    comorbilidad_results_path = Path(__file__).parent / "no_pages" / "12_resultados_de_comorbilidad_tp.py"
-    spec = importlib.util.spec_from_file_location("resultados_de_comorbilidad_tp", comorbilidad_results_path)
-    resultados_module = importlib.util.module_from_spec(spec)
-    sys.modules["resultados_de_comorbilidad_tp"] = resultados_module
-    spec.loader.exec_module(resultados_module)
+    resultados_de_comorbilidad_tp()
 
 # Páginas de resultados
 elif "resultados_globales" in st.session_state["section"]:

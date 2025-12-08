@@ -226,6 +226,35 @@ def show_pseudo_raven_question():
         if "result" not in st.session_state["pseudo_raven"]:
             st.session_state["pseudo_raven"]["result"] = final_difficulty
         
+        # Guardar el score de inteligencia en la BD
+        if "intelligence_score_saved" not in st.session_state["pseudo_raven"]:
+            try:
+                from utils.dependencies import get_supabase
+                supabase = get_supabase()
+                test_instance_id = st.session_state.get("test_id")
+                
+                if test_instance_id:
+                    # Verificar si ya existe un registro para este test_instance_id
+                    existing = supabase.table("inteligence_scores").select("*").eq("test_instance_id", test_instance_id).execute()
+                    
+                    if existing.data:
+                        # Actualizar registro existente
+                        supabase.table("inteligence_scores").update({
+                            "absolute_score": float(final_difficulty),
+                            "test_name": "pseudo_raven"
+                        }).eq("test_instance_id", test_instance_id).execute()
+                    else:
+                        # Crear nuevo registro
+                        supabase.table("inteligence_scores").insert({
+                            "test_instance_id": test_instance_id,
+                            "test_name": "pseudo_raven",
+                            "absolute_score": float(final_difficulty)
+                        }).execute()
+                    
+                    st.session_state["pseudo_raven"]["intelligence_score_saved"] = True
+            except Exception as e:
+                st.warning(f"⚠️ No se pudo guardar el score de inteligencia: {e}")
+        
         # Botón para continuar con el test normal
         if st.button("Continuar con el test", key="continue_after_intelligence_test"):
             # Limpiar flags para volver al test normal

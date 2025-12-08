@@ -264,6 +264,56 @@ def set_prompt_factores_agudizantes_y_atenuantes(
         """
     return prompt_factores_agudizantes_y_atenuantes
 
+def set_prompt_comorbilidad_tp(
+    dict_percentiles_dimensions: dict,
+    dict_percentiles_subdimensions: dict, 
+    dimensions_percentiles_by_demographics_group: dict,
+    patient_answers: dict,
+    patient_demographics: dict):
+    """
+    Función sencilla para crear el prompt de análisis LLM para comorbilidad_tp.
+    Por ahora es básica, se puede expandir después.
+    """
+    prompt_comorbilidad_tp = f"""
+        <Contexto>
+        El test de comorbilidad de trastornos de personalidad evalúa la presencia de rasgos de personalidad
+        que pueden estar relacionados con diferentes trastornos de personalidad. Este test ayuda a identificar
+        patrones de personalidad que pueden influir en la presentación de síntomas y en el diagnóstico diferencial.
+        </Contexto>
+
+        <Respuesta>
+        Analiza los resultados del paciente en las diferentes dimensiones de personalidad.
+        - Responde en español
+        - Dirígete al paciente, usa lenguaje coloquial y amigable
+        - Comenta las dimensiones más relevantes sin mencionar percentiles directamente
+        - Usa las respuestas del paciente para contextualizar
+        - NO des un diagnóstico, solo proporciona información orientativa
+        </Respuesta>
+
+        <Formato de respuesta>
+        Devuelve un json con las siguientes claves:
+        - "resumen_general": str - Resumen general de los resultados
+        - "dimensiones_relevantes": str - Comentario sobre las dimensiones más relevantes
+        - "recomendaciones": str - Recomendaciones generales para el paciente
+        - "informe_especialista": str - Informe técnico para el especialista (puede incluir percentiles)
+        </Formato de respuesta>
+
+        <Paciente>
+        RESPUESTAS DEL PACIENTE:
+        {format_dict_to_string(patient_answers)}
+
+        PERCENTILES DE DIMENSIONES:
+        {format_dict_to_string(dict_percentiles_dimensions)}
+
+        PERCENTILES DE SUBDIMENSIONES:
+        {format_dict_to_string(dict_percentiles_subdimensions)}
+
+        DEMOGRÁFICOS:
+        {format_dict_to_string(patient_demographics)}
+        </Paciente>
+        """
+    return prompt_comorbilidad_tp
+
 def set_prompt_criterios_diagnosticos( #TODO: despues poner los percentiles para sexo y grupo de edad
     id, 
     subtest,
@@ -592,40 +642,207 @@ def show_llm_response(subtest: str, id: str, parameters: dict, prompt_for_llm: s
                 wc = WordCloud(width=800, height=400, background_color='white').fit_words(wc_dict)
                 st.image(wc.to_array(), use_container_width=True)
 
-def show_global_llm_response(id: str, parameters: dict, prompt_for_llm: str):
-    with st.spinner("Analizando resultados con LLM..."):
-        if "global_results" not in st.session_state:
-            st.session_state["global_results"] = {}
-        if "interpretation" not in st.session_state["global_results"] or st.session_state["global_results"]["interpretation"] is None:
+def fetch_intelligence_score(test_instance_id: str):
+    """Obtiene el score de inteligencia desde la BD."""
+    try:
+        supabase = get_supabase()
+        response = supabase.table("inteligence_scores").select("*").eq("test_instance_id", test_instance_id).execute()
+        if response.data:
+            return response.data[0].get("absolute_score")
+        return None
+    except Exception as e:
+        print(f"Error al obtener score de inteligencia: {e}")
+        return None
+
+def fetch_all_subtest_results_from_db(test_instance_id: str):
+    """Obtiene todos los resultados de análisis LLM de los subtests desde la BD."""
+    try:
+        supabase = get_supabase()
+        response = supabase.table("llm_analysis").select("*").eq("test_instance_id", test_instance_id).execute()
+        results = {}
+        for row in response.data:
+            subtest = row.get("subtest")
+            if subtest and subtest != "global_result":  # Excluir el resultado global
+                try:
+                    results[subtest] = json.loads(row.get("resultj", "{}"))
+                except:
+                    results[subtest] = row.get("resultj", {})
+        return results
+    except Exception as e:
+        print(f"Error al obtener resultados de subtests: {e}")
+        return {}
+
+def fetch_all_percentiles_from_db(test_instance_id: str):
+    """Obtiene todos los percentiles de los subtests desde la BD."""
+    try:
+        supabase = get_supabase()
+        response = supabase.table("subtest_percentiles").select("*").eq("test_instance_id", test_instance_id).execute()
+        percentiles = {}
+        for row in response.data:
+            subtest = row.get("subtest")
+            if subtest:
+                # Usar los nombres correctos de las columnas (dimension_percentiles y subdimension_percentiles)
+                # con fallback para compatibilidad hacia atrás
+                dim_percentiles = row.get("dimension_percentiles") or row.get("percentiles_dimensions", {})
+                subdim_percentiles = row.get("subdimension_percentiles") or row.get("percentiles_subdimensions", {})
+                
+                # Solo agregar si hay datos válidos
+                if dim_percentiles or subdim_percentiles:
+                    percentiles[subtest] = {
+                        "dimensions": dim_percentiles,
+                        "subdimensions": subdim_percentiles
+                    }
+        return percentiles
+    except Exception as e:
+        print(f"Error al obtener percentiles: {e}")
+        import traceback
+        traceback.print_exc()
+        return {}
+
+def set_prompt_global_result(test_instance_id: str):
+    """
+    Crea un prompt para análisis global usando datos de todos los tests desde la BD.
+    Incluye el score de inteligencia y resultados de todos los subtests.
+    """
+    # Obtener datos desde la BD
+    intelligence_score = fetch_intelligence_score(test_instance_id)
+    subtest_results = fetch_all_subtest_results_from_db(test_instance_id)
+    percentiles = fetch_all_percentiles_from_db(test_instance_id)
+    
+    # Obtener demográficos
+    from utils.results.fetch_data import fetch_patient_demographics
+    try:
+        demographics = fetch_patient_demographics(test_instance_id)
+    except:
+        demographics = {}
+    
+    prompt_global = f"""
+        <Contexto>
+        Eres un especialista en psicología clínica que está analizando los resultados completos de una evaluación diagnóstica.
+        Tienes acceso a los resultados de múltiples tests y subtests que evalúan diferentes aspectos del funcionamiento cognitivo,
+        emocional y de personalidad. Tu tarea es hacer una conclusión general integrando toda esta información.
+        </Contexto>
+
+        <Datos del Paciente>
+        DEMOGRÁFICOS:
+        {format_dict_to_string(demographics)}
+        </Datos del Paciente>
+
+        <Score de Inteligencia>
+        {"Score de inteligencia estimado: " + str(intelligence_score) + "/15" if intelligence_score is not None else "No se realizó test de inteligencia"}
+        </Score de Inteligencia>
+
+        <Resultados de Subtests>
+        A continuación se presentan los resultados y análisis de cada subtest realizado:
+        {format_dict_to_string(subtest_results)}
+        </Resultados de Subtests>
+
+        <Percentiles>
+        Percentiles del paciente en diferentes dimensiones y subdimensiones:
+        {format_dict_to_string(percentiles)}
+        </Percentiles>
+
+        <Instrucciones>
+        Basándote en toda la información proporcionada:
+        1. Haz una conclusión general sobre el perfil del paciente
+        2. Integra los resultados de todos los tests de manera coherente
+        3. Considera el score de inteligencia en el contexto de los otros resultados
+        4. Identifica patrones consistentes o contradicciones entre los diferentes tests
+        5. Proporciona recomendaciones generales basadas en el perfil completo
+        6. NO des un diagnóstico definitivo, pero sí orientación clínica
+        7. Responde en español, con lenguaje profesional pero accesible
+        </Instrucciones>
+
+        <Formato de Respuesta>
+        Devuelve un JSON con las siguientes claves:
+        - "resumen_ejecutivo": str - Resumen breve de los hallazgos principales
+        - "perfil_completo": str - Descripción detallada del perfil del paciente integrando todos los tests
+        - "patrones_identificados": str - Patrones consistentes o contradicciones encontradas
+        - "consideraciones_clinicas": str - Consideraciones importantes para el diagnóstico diferencial
+        - "recomendaciones_generales": str - Recomendaciones basadas en el perfil completo
+        - "recomendaciones_para_especialista": str - Información técnica para el especialista
+        </Formato de Respuesta>
+        """
+    return prompt_global
+
+def generate_and_save_global_result(test_instance_id: str):
+    """
+    Genera el análisis global y lo guarda en la BD con subtest = "global_result".
+    Retorna el prompt generado.
+    """
+    prompt = set_prompt_global_result(test_instance_id)
+    
+    # Generar análisis con LLM
+    model = "gpt-5-2025-08-07"
+    result = analyze_results(prompt, model=model)
+    
+    # Guardar en BD
+    try:
+        supabase = get_supabase()
+        analysis_row = {
+            "test_instance_id": test_instance_id,
+            "subtest": "global_result",
+            "resultj": json.dumps(result),
+            "model_used": model,
+            "prompt": prompt,
+            "parameters": {},
+            "created_at": datetime.now().isoformat()
+        }
+        supabase.table("llm_analysis").insert(analysis_row).execute()
+        return result, prompt
+    except Exception as e:
+        print(f"Error al guardar resultado global: {e}")
+        return result, prompt
+
+def show_global_llm_response(id: str, parameters: dict = None, prompt_for_llm: str = None):
+    """
+    Muestra el análisis global. Si no existe, lo genera y guarda.
+    """
+    with st.spinner("Analizando resultados globales con LLM..."):
+        if "global_result" not in st.session_state:
+            st.session_state["global_result"] = {}
+        if "interpretation" not in st.session_state["global_result"] or st.session_state["global_result"]["interpretation"] is None:
             # primero buscarlo en la tabla llm_analysis
             supabase = get_supabase()
             test_instance_id = id
-            response = supabase.table("llm_analysis").select("resultj").eq("test_instance_id", test_instance_id).eq("subtest", "global_results").execute()
+            response = supabase.table("llm_analysis").select("resultj").eq("test_instance_id", test_instance_id).eq("subtest", "global_result").execute()
             if response.data:
-                st.session_state["global_results"]["interpretation"] = json.loads(response.data[0]["resultj"])
+                st.session_state["global_result"]["interpretation"] = json.loads(response.data[0]["resultj"])
             else:
-                model = "gpt-5-2025-08-07"
-                st.session_state["global_results"]["interpretation"] = analyze_results(prompt_for_llm, model=model)
+                # Generar nuevo análisis
+                if prompt_for_llm:
+                    model = "gpt-5-2025-08-07"
+                    st.session_state["global_result"]["interpretation"] = analyze_results(prompt_for_llm, model=model)
+                else:
+                    # Generar prompt automáticamente
+                    result, prompt = generate_and_save_global_result(test_instance_id)
+                    st.session_state["global_result"]["interpretation"] = result
+                    prompt_for_llm = prompt
                 
-                analysis_row = {
-                    "test_instance_id": id,
-                    "subtest": "global_results", 
-                    "resultj": json.dumps(st.session_state["global_results"]["interpretation"]),
-                    "model_used": model,
-                    "prompt": prompt_for_llm,
-                    "parameters": {},
-                    "created_at": datetime.now().isoformat()
-                }
-                supabase.table("llm_analysis").insert(analysis_row).execute()
+                # Guardar en BD si no se guardó ya
+                if prompt_for_llm:
+                    try:
+                        analysis_row = {
+                            "test_instance_id": id,
+                            "subtest": "global_result", 
+                            "resultj": json.dumps(st.session_state["global_result"]["interpretation"]),
+                            "model_used": "gpt-5-2025-08-07",
+                            "prompt": prompt_for_llm,
+                            "parameters": {},
+                            "created_at": datetime.now().isoformat()
+                        }
+                        supabase.table("llm_analysis").insert(analysis_row).execute()
+                    except Exception as e:
+                        print(f"Error al guardar: {e}")
     
     # Mostrar la interpretación (ya viene como dict)
-        if st.session_state["global_results"].get("interpretation"):
-            for key, value in st.session_state["global_results"]["interpretation"].items():
-                if "wordcloud" not in key:
-                    st.markdown(f"### {key.replace('_', ' ').title()}")
-                    st.markdown(value)
-                else:
-                    st.markdown("---")
-                    wc_dict = value
-                    wc = WordCloud(width=800, height=400, background_color='white').fit_words(wc_dict)
-                    st.image(wc.to_array(), use_container_width=True)
+    if st.session_state["global_result"].get("interpretation"):
+        for key, value in st.session_state["global_result"]["interpretation"].items():
+            if "wordcloud" not in key.lower():
+                st.markdown(f"### {key.replace('_', ' ').title()}")
+                st.markdown(value)
+            else:
+                st.markdown("---")
+                wc_dict = value
+                wc = WordCloud(width=800, height=400, background_color='white').fit_words(wc_dict)
+                st.image(wc.to_array(), use_container_width=True)

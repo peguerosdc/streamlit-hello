@@ -16,6 +16,24 @@ def plot_histogram_with_percentil(data, patient_score, percentil, title):
     df = data.copy()
     scores = df["avg_score"].values
     
+    # Filtrar valores NaN e infinitos
+    scores = scores[np.isfinite(scores)]
+    
+    # Verificar que hay datos válidos
+    if len(scores) == 0:
+        st.warning(f"No hay datos válidos para mostrar el histograma: {title}")
+        return
+    
+    # Verificar que patient_score es válido
+    if patient_score is None or not np.isfinite(patient_score):
+        st.warning(f"El score del paciente no es válido para: {title}")
+        return
+    
+    # Verificar que percentil es válido
+    if percentil is None or not np.isfinite(percentil):
+        st.warning(f"El percentil no es válido para: {title}")
+        return
+    
     # Calcular histograma manualmente
     n_bins = 60
     counts, bin_edges = np.histogram(scores, bins=n_bins)

@@ -145,15 +145,10 @@ def setup_results_data(subtest: str, id: str, limit: int = 10000) -> ResultsData
                 )
         elif "diagnostico_diferencial" in subtest:
             pass
-    #9. Guardar en public.percentiles_results los percentiles obtenidos para este subtest #TODO: tambien ponerlos por edad y sexo, esto deberia ponerse al final del test
-    supabase = get_supabase()
-    supabase.table("subtest_percentiles").insert({
-        "test_instance_id": id,
-        "subtest": subtest,
-        "percentiles_dimensions": dict_percentiles_dimensions,
-        "percentiles_subdimensions": dict_percentiles_subdimensions,
-        "filter_params": None
-    })
+    #9. Asegurar que los percentiles estén guardados (usando la función centralizada)
+    # Esto se hace automáticamente cuando se necesita, no aquí en la visualización
+    from utils.results.post_test_results import ensure_percentiles_calculated_for_subtest
+    ensure_percentiles_calculated_for_subtest(subtest, id)
 
     # 10. RETORNAR TODO EN UN OBJETO LIMPIO 
     return ResultsData(
