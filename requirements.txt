@@ -10,3 +10,4 @@ plotly==6.3.0
 matplotlib==3.10.0
 scipy==1.16.2
 country_state_city==0.1.0
+openai==1.97.1
