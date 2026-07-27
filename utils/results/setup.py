@@ -47,6 +47,7 @@ def setup_results_data(subtest: str, id: str, limit: int = 10000) -> ResultsData
     """
     # 1. Cargar datos del paciente
     patient_dimensions_scores, patient_subdimensions_scores, patient_dimensions_scores_by_spheres, patient_subdimensions_scores_by_spheres, patient_demographics = fetch_scores(subtest, id)
+    patient_demographics = patient_demographics or {}
     patient_demographics = {k:normalize_string(v) for k, v in patient_demographics.items() if v is not None} #TODO desde el principio normalizar esta data (desde la entrada a la BD)
 
     

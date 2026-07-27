@@ -87,8 +87,17 @@ def fetch_patient_subdimensions_scores_by_spheres(id: str, subtest):
         return {d["subdimension"]: {d["caso"]: {d["sphere"]: float(d["avg_score"])}} for d in data}
 
 #demographics
-def fetch_patient_demographics(id: str):    
-    demo_data = supabase.table("demographics_and_dimensions_scores").select(demographics_columns_str).eq("id", id).limit(2).execute().data
+def fetch_patient_demographics(id: str):
+    demo_data = (
+        supabase.table("demographics_and_dimensions_scores")
+        .select(demographics_columns_str)
+        .eq("id", id)
+        .limit(2)
+        .execute()
+        .data
+    )
+    if not demo_data:
+        return {col: None for col in demographics_columns}
     return demo_data[0]
 
 #all answers
@@ -208,27 +217,45 @@ def fetch_scores(subtest: str, id: str) -> tuple[dict, dict, dict, dict, dict]:
 
 
 
-def fetch_population_scores(subtest: str, limit: int = 10000) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def _cached_population_frame(subtest: str, cache_key: str, loader, spinner_text: str) -> pd.DataFrame:
+    """Cachea resultados poblacionales; no persiste vacíos (evita clavar un timeout)."""
     if "population_scores" not in st.session_state[subtest]:
         st.session_state[subtest]["population_scores"] = {}
-    if "dimensions_scores" not in st.session_state[subtest]["population_scores"]:
-        with st.spinner("Cargando datos poblacionales de dimensiones..."):
-            dims_data = fetch_population_dimensions_scores(subtest, limit)
-            st.session_state[subtest]["population_scores"]["dimensions_scores"] = pd.DataFrame(dims_data)
-    dims_df = st.session_state[subtest]["population_scores"]["dimensions_scores"]
-    if "subdimensions_scores" not in st.session_state[subtest]["population_scores"]:
-        with st.spinner("Cargando datos poblacionales de subdimensiones..."):
-            subdims_data = fetch_population_subdimensions_scores(subtest, limit)
-            st.session_state[subtest]["population_scores"]["subdimensions_scores"] = pd.DataFrame(subdims_data)
-    subdims_df = st.session_state[subtest]["population_scores"]["subdimensions_scores"]
-    if "dimensions_scores_by_spheres" not in st.session_state[subtest]["population_scores"]:
-        with st.spinner("Cargando datos poblacionales de dimensiones por esferas..."):
-            dims_data_by_spheres = fetch_population_dimensions_scores_by_spheres(subtest, limit)
-            st.session_state[subtest]["population_scores"]["dimensions_scores_by_spheres"] = pd.DataFrame(dims_data_by_spheres)
-    dims_by_spheres_df = st.session_state[subtest]["population_scores"]["dimensions_scores_by_spheres"]
-    if "subdimensions_scores_by_spheres" not in st.session_state[subtest]["population_scores"]:
-        with st.spinner("Cargando datos poblacionales de subdimensiones por esferas..."):
-            subdims_data_by_spheres = fetch_population_subdimensions_scores_by_spheres(subtest, limit)
-            st.session_state[subtest]["population_scores"]["subdimensions_scores_by_spheres"] = pd.DataFrame(subdims_data_by_spheres)
-    subdims_by_spheres_df = st.session_state[subtest]["population_scores"]["subdimensions_scores_by_spheres"]
+    cached = st.session_state[subtest]["population_scores"].get(cache_key)
+    if isinstance(cached, pd.DataFrame) and not cached.empty:
+        return cached
+    with st.spinner(spinner_text):
+        df = pd.DataFrame(loader())
+    if not df.empty:
+        st.session_state[subtest]["population_scores"][cache_key] = df
+    else:
+        st.session_state[subtest]["population_scores"].pop(cache_key, None)
+    return df
+
+
+def fetch_population_scores(subtest: str, limit: int = 10000) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    dims_df = _cached_population_frame(
+        subtest,
+        "dimensions_scores",
+        lambda: fetch_population_dimensions_scores(subtest, limit),
+        "Cargando datos poblacionales de dimensiones...",
+    )
+    subdims_df = _cached_population_frame(
+        subtest,
+        "subdimensions_scores",
+        lambda: fetch_population_subdimensions_scores(subtest, limit),
+        "Cargando datos poblacionales de subdimensiones...",
+    )
+    dims_by_spheres_df = _cached_population_frame(
+        subtest,
+        "dimensions_scores_by_spheres",
+        lambda: fetch_population_dimensions_scores_by_spheres(subtest, limit),
+        "Cargando datos poblacionales de dimensiones por esferas...",
+    )
+    subdims_by_spheres_df = _cached_population_frame(
+        subtest,
+        "subdimensions_scores_by_spheres",
+        lambda: fetch_population_subdimensions_scores_by_spheres(subtest, limit),
+        "Cargando datos poblacionales de subdimensiones por esferas...",
+    )
     return dims_df, subdims_df, dims_by_spheres_df, subdims_by_spheres_df

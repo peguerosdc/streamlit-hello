@@ -180,16 +180,31 @@ def _initialize_subtest():
         - Ponemos el pointer de subtest en donde deberíamos de ir       
     """
     section_name = st.session_state["section"]
-    subtest = re.sub(r"resultados_", " ", section_name)
-    if "subtest" not in st.session_state:
-        st.session_state["subtest"] = subtest
-    
-        
+    # resultados_de_X -> X; si no aplica, conservar section/subtest actual
+    if section_name.startswith("resultados_de_"):
+        derived = section_name[len("resultados_de_"):]
+    elif section_name in st.session_state.get("paid_subtests", []):
+        derived = section_name
+    else:
+        derived = st.session_state.get("subtest") or section_name
+    if "subtest" not in st.session_state or st.session_state["subtest"] in (
+        None,
+        "anonimo",
+        "resultados_globales",
+        "bienvenida",
+        "acciones_sugeridas",
+    ):
+        st.session_state["subtest"] = derived
+    if derived and derived not in st.session_state:
+        st.session_state[derived] = {}
+
 
 def begin_or_continue_subtest():
     _initialize_subtest()    
     #solo cargamos sino hay input structures
     subtest = st.session_state["subtest"]
+    if subtest not in st.session_state:
+        st.session_state[subtest] = {}
     if "input_structures" not in st.session_state[subtest] or "questions_ids" not in st.session_state[subtest]:        
         # Verificar si el subtest ya está completo
         subtest = st.session_state["subtest"]
