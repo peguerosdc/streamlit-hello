@@ -223,7 +223,7 @@ register_collector(
 
 ### Ejemplo completo
 
-Ver `utils/alternate_EXAMPLE.py` para un ejemplo detallado.
+Ver `other_info_collectors/pseudo_raven.py` como ejemplo real de collector.
 
 ---
 
@@ -313,7 +313,7 @@ El sistema de alternación es un **motor flexible** que permite intercalar conte
 ## Referencias
 
 - `utils/alternate.py`: Implementación principal
-- `utils/alternate_EXAMPLE.py`: Ejemplo de cómo agregar un collector
+- `other_info_collectors/pseudo_raven.py`: Ejemplo real de collector
 - `no_pages/criterios_diagnosticos.py`: Punto de entrada del sistema
 - `utils/navigation.py`: Lógica de decisión de alternación
 

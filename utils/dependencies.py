@@ -1,13 +1,15 @@
+"""Compatibilidad Streamlit: cliente Supabase vía motor."""
+
+from __future__ import annotations
+
 import streamlit as st
-from supabase import create_client, Client
-from dotenv import load_dotenv
-import os
+from supabase import Client
 
-load_dotenv()
+from engine.config import load_settings
+from engine.db.client import create_supabase_client, secrets_extra_from_streamlit
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
 @st.cache_resource
 def get_supabase() -> Client:
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    settings = load_settings(extra=secrets_extra_from_streamlit())
+    return create_supabase_client(settings)

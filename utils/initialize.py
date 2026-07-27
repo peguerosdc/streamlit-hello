@@ -1,9 +1,14 @@
 import streamlit as st
 import re
 from pathlib import Path
-from utils.dependencies import get_supabase
 from utils.navigation import initialize_sections
 import random
+
+from engine.domain.navigation import (
+    build_subtests_status_from_rows,
+    order_subtests,
+)
+from engine.repositories.factory import get_test_repository
 
 curious_facts_list = [
     "🌀 Las personas con TDAH suelen detectar patrones más rápido en ambientes caóticos o ruidosos.",
@@ -72,52 +77,40 @@ curious_facts_list = [
 def _initialize_subtests_status():
     if "subtests_status" not in st.session_state:
         st.session_state["subtests_status"] = {}
-    
-    # Solo consultar BD si tenemos un test_id válido (UUID, no "anonimo")
+
     test_id = st.session_state.get("test_id")
     if not test_id or test_id == "anonimo":
-        # Usuario nuevo, no hay nada que cargar de BD
         return
     try:
-        supabase = get_supabase()
-        response = supabase.table("subtest_completion").select("*").eq("test_instance_id", test_id).execute()
-        
-        for row in response.data:
-            subtest_name = row["subtest"]            
-            if subtest_name in st.session_state["paid_subtests"]:
-                if subtest_name not in st.session_state:
-                    st.session_state[subtest_name] = {}
-                if "question_index" not in st.session_state[subtest_name]:
-                    st.session_state[subtest_name]["question_index"] = row["questions_completed"]
-                if "incomplete_questions" not in st.session_state[subtest_name]:
-                    st.session_state[subtest_name]["incomplete_questions"] = row["incomplete_questions"] #esto es una lista de qids
-                if row["is_subtest_complete"] == True:
-                    if subtest_name not in st.session_state["subtests_status"]:
-                        st.session_state["subtests_status"][subtest_name] = "complete"
-                elif row["questions_completed"] < row["questions_total"]:
-                    if subtest_name not in st.session_state["subtests_status"]:
-                        st.session_state["subtests_status"][subtest_name] = "in_progress"
-                elif row["questions_completed"] is None:
-                    if subtest_name not in st.session_state["subtests_status"]:
-                        st.session_state["subtests_status"][subtest_name] = "new"
-                elif row["questions_completed"] == 0:
-                    if subtest_name not in st.session_state["subtests_status"]:
-                        st.session_state["subtests_status"][subtest_name] = "new"
-                else:
-                    if subtest_name not in st.session_state["subtests_status"]:
-                        st.session_state["subtests_status"][subtest_name] = "new"
-            else:
-                print(f"Subtest {subtest_name} no está en paid_subtests")
-                    
+        response_rows = get_test_repository().list_subtest_completion(test_id)
+        paid = st.session_state["paid_subtests"]
+        derived = build_subtests_status_from_rows(response_rows, paid)
+        for subtest_name, status in derived.items():
+            if subtest_name not in st.session_state["subtests_status"]:
+                st.session_state["subtests_status"][subtest_name] = status
+
+        for row in response_rows:
+            subtest_name = row.get("subtest")
+            if subtest_name not in paid:
+                continue
+            if subtest_name not in st.session_state:
+                st.session_state[subtest_name] = {}
+            if "question_index" not in st.session_state[subtest_name]:
+                st.session_state[subtest_name]["question_index"] = (
+                    row.get("questions_completed") or 0
+                )
+            if "incomplete_questions" not in st.session_state[subtest_name]:
+                st.session_state[subtest_name]["incomplete_questions"] = (
+                    row.get("incomplete_questions") or []
+                )
     except Exception as e:
-        # Si hay error consultando BD (ej: UUID inválido), simplemente no cargar nada
         print(f"Error cargando status de subtests: {e}")
-        return
-    
+        return    
 def _set_subtests_order():
-    in_progress_subtests = [subtest for subtest in st.session_state["paid_subtests"] if st.session_state["subtests_status"].get(subtest) == "in_progress"]
-    new_subtests = [subtest for subtest in st.session_state["paid_subtests"] if st.session_state["subtests_status"].get(subtest) == "new"]
-    st.session_state["subtests_order"] = in_progress_subtests + new_subtests
+    st.session_state["subtests_order"] = order_subtests(
+        st.session_state["paid_subtests"],
+        st.session_state["subtests_status"],
+    )
 
 # Función pública para recargar status desde BD (ej: después de cargar sesión)
 def initialize_subtests_status():
@@ -135,30 +128,17 @@ def initialize_page(section_name):
 def go_to_appropriate_section():
     """
     Determina la sección apropiada según el estado de los tests.
-    Se llama DESPUÉS de pasar por bienvenida.
+    Se llama DESPUÉS de pasar por bienvenida. Delega al motor UI-agnóstico.
     """
-    # Si hay subtests en progress, ir al primero
-    in_progress_subtests = [subtest for subtest in st.session_state["paid_subtests"] 
-                           if st.session_state["subtests_status"].get(subtest) == "in_progress"]
-    if in_progress_subtests:
-        st.session_state["section"] = in_progress_subtests[0]
-        st.session_state["subtest"] = in_progress_subtests[0]
-        return
-    
-    # Si no hay in_progress pero hay nuevos, ir al primero
-    new_subtests = [subtest for subtest in st.session_state["paid_subtests"] 
-                   if st.session_state["subtests_status"].get(subtest) == "new"]
-    if new_subtests:
-        st.session_state["section"] = new_subtests[0]
-        st.session_state["subtest"] = new_subtests[0]
-        return
-    
-    # Si todos están completos, ir a resultados globales
-    all_complete = all(st.session_state["subtests_status"].get(subtest) == "complete" 
-                      for subtest in st.session_state["paid_subtests"])
-    if all_complete:
-        st.session_state["section"] = "resultados_globales"
-        return
+    from engine.domain.navigation import resolve_appropriate_section
+
+    section, subtest = resolve_appropriate_section(
+        st.session_state["paid_subtests"],
+        st.session_state["subtests_status"],
+    )
+    st.session_state["section"] = section
+    if subtest:
+        st.session_state["subtest"] = subtest
 
 def inicialize_app():    
     initialize_sections()

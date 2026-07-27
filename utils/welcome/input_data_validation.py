@@ -1,18 +1,12 @@
 import re
 from datetime import date, datetime
-from supabase import create_client, Client
-import os
 import streamlit as st
-import uuid
 from utils.questions.display import _display_curious_fact
 from utils.questions.save import update_test_data_to_supabase
 import random
 
-# Obtener datos del archivo .streamlit/secrets.toml
-url: str = os.getenv("SUPABASE_URL") or st.secrets["SUPABASE_URL"]
-key: str = os.getenv("SUPABASE_KEY") or st.secrets["SUPABASE_KEY"]
-
-supabase: Client = create_client(url, key)
+from engine.domain.welcome import build_user_row
+from engine.repositories.factory import get_test_repository
 
 #--------------------------------------- Funciones para pedir data de a poquito ---------------------------------------
 #------------------------------------------------------------------------------------------------------------------
@@ -95,9 +89,8 @@ def _check_test_info_existence(test_instance_id):
     
     # Solo cargar desde Supabase si session_state está completamente vacío
     try:
-        response = supabase.table("test_instances").select("*").eq("id", test_instance_id).execute()
-        if response.data:
-            test_info_from_db = response.data[0]
+        test_info_from_db = get_test_repository().get_test_instance(test_instance_id)
+        if test_info_from_db:
             # Actualizar session_state con los datos de Supabase
             # PERO NUNCA sobrescribir valores no-None que ya existen en session_state
             for key, value in test_info_from_db.items():
@@ -286,8 +279,7 @@ def ask_for_sex():
         ["Femenino", "Masculino", "Prefiero no decir"],
         key="sex_selectbox",
         index=None
-    )
-    
+    )    
     # Verificar si el botón fue presionado
     button_pressed = st.button("Guardar", key="save_sex", disabled=sex is None)
     
@@ -710,51 +702,14 @@ def validate_paid_package(paid_package):
 #--------------------------------------- Funciones para user_id y past tests ---------------------------------------
 #------------------------------------------------------------------------------------------------------------------
 def load_user_id_and_past_tests_from_supabase_by_email(email):
-    response = supabase.table("test_instances").select("id, user_id, start_timestamp").eq("email", email).execute()
-    if response.data:
-        user_id = response.data[0]["user_id"]
-        past_tests = [{"test_id": test["id"], "start_timestamp": test["start_timestamp"]} for test in response.data]
-        return user_id, past_tests
-    return None, None
-def create_user_in_supabase(email, name, user_id = None, is_data_fake = False):
-    id = user_id if user_id else str(uuid.uuid4())
-    user_data = {
-        "id": id,
-        "email": email,
-        "name": name,
-        "role": "patient",  # Cambiado de "user" a "patient" para cumplir con la restricción de la BD
-        "is_data_fake": is_data_fake,
-        "created_at": datetime.now().isoformat(),  
-        "updated_at": datetime.now().isoformat(),
-    }
-    try:
-        response = supabase.table("users").insert(user_data).execute()
-        if response.data:
-            user_id = response.data[0]["id"]
-            return user_id
-        return None
-    except Exception as e:
-        error_msg = str(e)
-        # Si el error es por el role, intentar sin ese campo o con otro valor
-        if "role" in error_msg.lower() or "23514" in error_msg:
-            # Intentar sin el campo role (si es opcional)
-            user_data_no_role = {k: v for k, v in user_data.items() if k != "role"}
-            try:
-                response = supabase.table("users").insert(user_data_no_role).execute()
-                if response.data:
-                    return response.data[0]["id"]
-            except Exception:
-                pass
-            # Si falla, intentar con "client" como alternativa
-            user_data["role"] = "client"
-            try:
-                response = supabase.table("users").insert(user_data).execute()
-                if response.data:
-                    return response.data[0]["id"]
-            except Exception:
-                pass
-        # Si nada funciona, relanzar el error original
-        raise
+    return get_test_repository().find_user_and_past_tests_by_email(email)
+
+
+def create_user_in_supabase(email, name, user_id=None, is_data_fake=False):
+    user_data = build_user_row(
+        email, name, user_id=user_id, is_data_fake=is_data_fake
+    )
+    return get_test_repository().create_user(user_data)
 #--------------------------------------- Funciones para manejo de cadenas de texto ---------------------------------------
 #------------------------------------------------------------------------------------------------------------------
 spanish_to_boolean = {

@@ -175,9 +175,6 @@ def navigation_between_batches(subtest):
 def next_section():
     #si va a la siguiente seccion pero de lo que esta in_progress o o en new
     subtest_ordered_list = st.session_state["subtests_order"]
-    print("st.session_state[subtests_order]", st.session_state["subtests_order"])
-    print("st.session_state[section]", st.session_state["section"])
-    print("siguiente section (aun pasara por ensure section)", subtest_ordered_list[current_index + 1])
     current_index = subtest_ordered_list.index(st.session_state["section"])
     if current_index < len(subtest_ordered_list) - 1:
         st.session_state["subtest"] = subtest_ordered_list[current_index + 1]
