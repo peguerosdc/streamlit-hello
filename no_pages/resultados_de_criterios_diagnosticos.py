@@ -251,7 +251,6 @@ custom_colorscale_with_points = [
 #---------------------------------------------------------- PÁGINA PRINCIPAL ----------------------------------------------------------
 #------------------------------------------------------------------------------------------------------------------------------------------
 def resultados_de_criterios_diagnosticos():
-    st.set_page_config(layout="wide")
     initialize_page(section_name)
     st.session_state["subtest"] = "criterios_diagnosticos"
     

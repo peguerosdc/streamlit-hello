@@ -169,6 +169,12 @@ def inicialize_app():
     if "inteligence_test_answers" not in st.session_state:
         st.session_state["inteligence_test_answers"] = {}
 
+    # Si el servidor reinició / se perdió la sesión, intentar recuperar desde ?code=
+    from utils.session_persist import sync_session_to_url, try_restore_session_from_url
+
+    try_restore_session_from_url()
+    sync_session_to_url()
+
 #------------------------------------------------------------- SUBTESTS-------------------------------------------------------
 from utils.questions.load import load_subtest_structures_in_order
 

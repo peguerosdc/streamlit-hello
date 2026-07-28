@@ -11,7 +11,7 @@ from no_pages.comorbilidad_tp import comorbilidad_tp
 from no_pages.resultados_de_comorbilidad_tp import resultados_de_comorbilidad_tp
 #from no_pages.funciones_ejecutivas import funciones_ejecutivas    
 
-st.set_page_config(page_title="ADHD Test")
+st.set_page_config(page_title="ADHD Test", layout="wide")
  
 
 #Inicializamos la app (setupear la primera seccion como bienvenida,

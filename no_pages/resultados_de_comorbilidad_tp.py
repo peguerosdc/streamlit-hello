@@ -146,7 +146,6 @@ def resultados_de_comorbilidad_tp():
 
   
     # Initialize page using the proper function
-    st.set_page_config(layout="wide")
     initialize_page(section_name)
     st.session_state["subtest"] = "comorbilidad_tp"
     

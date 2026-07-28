@@ -279,6 +279,9 @@ def load_previous_session(code_input):
             initialize_subtests_status()
             st.success("Sesión cargada correctamente.")
             go_to_appropriate_section()
+            from utils.session_persist import apply_restore_section_hint
+
+            apply_restore_section_hint()
             st.rerun()
         else:
             st.warning("No se encontró ninguna sesión con ese código.")

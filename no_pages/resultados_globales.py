@@ -208,7 +208,6 @@ def create_summary_statistics(percentiles_data: dict):
 def resultados_globales():
     id = st.session_state.test_id   
     section_name = "resultados_globales"
-    st.set_page_config(layout="wide")
     initialize_page(section_name)
     st.session_state["subtest"] = "resultados_globales"
     

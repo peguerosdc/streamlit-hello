@@ -21,7 +21,6 @@ section_name = "resultados_factores_agudizantes_y_atenuantes"
 from utils.results.setup import setup_results_data, calculate_percentil
 def resultados_de_factores_agudizantes_y_atenuantes():
     # Initialize page using the proper function
-    st.set_page_config(layout="wide")
     initialize_page(section_name)
     st.session_state["subtest"] = "factores_agudizantes_y_atenuantes"
     
